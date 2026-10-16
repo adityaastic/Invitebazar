@@ -1,0 +1,239 @@
+[
+  {
+    "_id": "69243aa5ccfbb8b7982a0237",
+    "name": "Wedding",
+    "slug": "wedding",
+    "subcategories": [
+      {
+        "_id": "69244473ccfbb8b7982a023d",
+        "name": "Wedding Invitation"
+      },
+      {
+        "_id": "69244476ccfbb8b7982a023e",
+        "name": "Save The Date"
+      }
+    ],
+    "seo": {
+      "metaTitle": "Wedding Invitation Card Video Maker | Invite Maker",
+      "metaDescription": "Design a wedding invitation card video online. Choose from hundreds of templates, add your names, date and venue, and share on WhatsApp."
+    }
+  },
+  {
+    "_id": "693443366dc3b22b1c235969",
+    "name": "Engagement",
+    "slug": "engagement",
+    "subcategories": [
+      {
+        "_id": "693443536dc3b22b1c23596a",
+        "name": "Engagement Invitation"
+      }
+    ],
+    "seo": {
+      "metaTitle": "Engagement Invitation Card Video Maker | Invite Maker",
+      "metaDescription": "Create an engagement invitation video in minutes. Pick a design, add both names, the date and venue, and share it on WhatsApp instantly."
+    }
+  },
+  {
+    "_id": "69569aa3ab5cc6979b079fd8",
+    "name": "Birthday Invitation",
+    "slug": "birthday",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Birthday Invitation Card Video Maker | Invite Maker",
+      "metaDescription": "Make a birthday invitation card video free. Choose from ready designs, add the name, age, date and venue, and share it on WhatsApp."
+    }
+  },
+  {
+    "_id": "69569c7294e10e22ea604134",
+    "name": "Baby",
+    "slug": "baby",
+    "subcategories": [
+      {
+        "_id": "69569c7d94e10e22ea604135",
+        "name": "Naming Ceremony"
+      },
+      {
+        "_id": "69b2db65cd76e6c150b3030e",
+        "name": "Baby Shower"
+      },
+      {
+        "_id": "6a034ba06159df900a5c7527",
+        "name": "Mundan Ceremony"
+      },
+      {
+        "_id": "6a1d5b71397a3f5bb300ab63",
+        "name": "Gender Reveal"
+      },
+      {
+        "_id": "6a1d5ba4397a3f5bb300ab65",
+        "name": "Annaprashan Invitation"
+      },
+      {
+        "_id": "6a1d5bb0397a3f5bb300ab66",
+        "name": "Gender Announcement"
+      },
+      {
+        "_id": "6a70b90ef292b1ec7fe475a0",
+        "name": "Jalwa Party"
+      }
+    ],
+    "seo": {
+      "metaTitle": "Baby Naming & Baby Shower Invitation Cards | Invite Maker",
+      "metaDescription": "Namkaran, cradle and baby shower invitation videos you can personalise in minutes. Add baby's name, date and venue, then share on WhatsApp."
+    }
+  },
+  {
+    "_id": "696f9f458604fdf96bca949b",
+    "name": "Anniversary Invitation",
+    "slug": "anniversary",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Anniversary Invitation Card Video Maker | Invite Maker",
+      "metaDescription": "Create an anniversary invitation video in minutes. Pick a design, add your names, date and venue, and share it on WhatsApp instantly."
+    }
+  },
+  {
+    "_id": "69860ed3ddab24391d185074",
+    "name": "House Warming",
+    "slug": "house-warming",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "House Warming Invitation Card Maker | Invite Maker",
+      "metaDescription": "Griha Pravesh and house warming invitation videos. Pick a template, add your name, new address, date and time, then share on WhatsApp."
+    }
+  },
+  {
+    "_id": "69e0abecfbe65729d48901f2",
+    "name": "Religious",
+    "slug": "religious",
+    "subcategories": [
+      {
+        "_id": "69e0abf6fbe65729d48901f3",
+        "name": "Jain Invitation"
+      }
+    ],
+    "seo": {
+      "metaTitle": "Religious Ceremony Invitation Video Templates",
+      "metaDescription": "Invitation videos for pujas, katha, parna and Jain ceremonies. Choose a template, add your details, and share the invite in minutes."
+    }
+  },
+  {
+    "_id": "6a398928ddc80398569f4337",
+    "name": "Tilak Ceremony",
+    "slug": "tilak-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Tilak Ceremony Invitation Card Maker | Invite Maker",
+      "metaDescription": "Create a Tilak ceremony invitation video in minutes. Pick a design, add the groom's name, date and venue, and share it on WhatsApp."
+    }
+  },
+  {
+    "_id": "6a39892fddc80398569f4338",
+    "name": "Half Saree Ceremony",
+    "slug": "half-saree-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Half Saree Function Invitation Videos | Invite Maker",
+      "metaDescription": "Invite guests to a Half Saree function with a personalised video card. Choose a design, add the name, date and venue, and share instantly."
+    }
+  },
+  {
+    "_id": "6a3be93ae403e61aecef65e2",
+    "name": "Thread Ceremony",
+    "slug": "thread-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Thread Ceremony & Upanayanam Invitation Cards",
+      "metaDescription": "Munja, Upanayanam and sacred thread ceremony invitation videos. Add the child's name, date and venue to a ready design and share instantly."
+    }
+  },
+  {
+    "_id": "6a3be94ee403e61aecef65e4",
+    "name": "Satyanarayan Katha",
+    "slug": "satyanarayan-katha",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Satyanarayan Katha Invitation Card Maker | Invite Maker",
+      "metaDescription": "Satyanarayan Puja and Katha invitation videos in Hindi and Marathi. Add the host name, date, time and venue, then share on WhatsApp."
+    }
+  },
+  {
+    "_id": "6a3be962e403e61aecef65e6",
+    "name": "Inaugration Invitation",
+    "slug": "inauguration",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Shop Opening & Inauguration Invitation Cards",
+      "metaDescription": "Announce a shop, showroom or office opening with an invitation video. Add your business name, date, time and address, and share in minutes."
+    }
+  },
+  {
+    "_id": "6a4e352f86480f9153bc525e",
+    "name": "Lohri Ceremony",
+    "slug": "lohri-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Lohri Invitation Card Video Templates | Invite Maker",
+      "metaDescription": "Invite family to your Lohri celebration with a personalised video card. Choose a design, add names, date and venue, and share it instantly."
+    }
+  },
+  {
+    "_id": "6a4e3769ba0d90e86f4c71ef",
+    "name": "Arangetram Ceremony",
+    "slug": "arangetram-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Arangetram Invitation Video Templates | Invite Maker",
+      "metaDescription": "Announce your Arangetram with a custom invitation video. Choose a template, add the dancer's name, date and venue, and share in minutes."
+    }
+  },
+  {
+    "_id": "6a4e37b5413cf399e8ea570d",
+    "name": "Dhoti Ceremony",
+    "slug": "dhoti-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Dhoti Ceremony Invitation Card Maker | Invite Maker",
+      "metaDescription": "Invite family to your Dhoti function with a personalised video. Add the name, date and venue to a ready design and share in minutes."
+    }
+  },
+  {
+    "_id": "6a5cc00839b70b76c0889569",
+    "name": "Ganpati Bappa",
+    "slug": "ganpati-bappa",
+    "subcategories": [
+      {
+        "_id": "6a5cc01039b70b76c088956a",
+        "name": "Bappa Aagman"
+      },
+      {
+        "_id": "6a68c011c121780ecaf25f30",
+        "name": "Bappa Visarjan"
+      }
+    ],
+    "seo": {
+      "metaTitle": "Ganpati Bappa Invitation Video Templates | Invite Maker",
+      "metaDescription": "Ganesh Chaturthi invitation videos for home and society aartis. Add your name, date and venue to a ready design and share on WhatsApp."
+    }
+  },
+  {
+    "_id": "6a5cc2293b9f54ec26442c57",
+    "name": "Janmashtami",
+    "slug": "janmashtami",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Janmashtami Invitation Card Video Maker | Invite Maker",
+      "metaDescription": "Krishna Janmashtami invitation videos for home and community celebrations. Add your name, date and venue, then share the card on WhatsApp."
+    }
+  },
+  {
+    "_id": "6a7b448c97f4ae52e0d6f709",
+    "name": "Mata ki Chowki",
+    "slug": "mata-ki-chowki",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Mata Ki Chowki Invitation Card Maker | Invite Maker",
+      "metaDescription": "Mata Ki Chowki and Jagran invitation videos. Pick a design, add the host name, date, time and venue, and share the invite on WhatsApp."
+    }
+  }
+]

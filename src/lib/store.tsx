@@ -1,0 +1,327 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+
+export interface UserProfile {
+  _id: string;
+  uid: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  role: "user" | "admin";
+}
+
+export interface DraftItem {
+  _id: string;
+  templateId: string;
+  templateSlug: string;
+  templateTitle: string;
+  thumbnailUrl: string;
+  price: number;
+  discountPrice?: number;
+  customization: Record<string, string>;
+  styleOverrides?: Record<string, { fontFamily?: string; color?: string; fontSizeScale?: number }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderItem {
+  _id: string;
+  orderSlug: string;
+  templateId: string;
+  templateSlug: string;
+  templateTitle: string;
+  thumbnailUrl: string;
+  s3VideoUrl: string;
+  amount: number;
+  subtotal: number;
+  discount: number;
+  couponCode?: string;
+  customer: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  customization: Record<string, string>;
+  status: "completed" | "rendering";
+  createdAt: string;
+}
+
+export interface ToastMessage {
+  id: string;
+  message: string;
+  type: "success" | "error" | "info" | "warning";
+}
+
+interface AppStoreContextValue {
+  user: UserProfile | null;
+  loggedIn: boolean;
+  loginWithEmail: (data: {
+    email: string;
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+  }) => UserProfile;
+  updateProfile: (patch: Partial<UserProfile>) => void;
+  logout: () => void;
+  drafts: DraftItem[];
+  saveDraft: (params: {
+    templateId: string;
+    templateSlug: string;
+    templateTitle: string;
+    thumbnailUrl: string;
+    price: number;
+    discountPrice?: number;
+    customization: Record<string, string>;
+    styleOverrides?: Record<string, { fontFamily?: string; color?: string; fontSizeScale?: number }>;
+    replaceDraftId?: string;
+    allowDuplicate?: boolean;
+  }) => {
+    status: "saved" | "conflict" | "limit_exceeded";
+    conflictType?: "same-customization" | "different-customization";
+    conflictDraftId?: string;
+    draft?: DraftItem;
+  };
+  deleteDraft: (draftId: string) => void;
+  orders: OrderItem[];
+  createOrder: (order: Omit<OrderItem, "_id" | "orderSlug" | "createdAt" | "status">) => OrderItem;
+  currentlyPlayingVideoId: string | null;
+  setCurrentlyPlayingVideoId: (id: string | null) => void;
+  showToast: (message: string, type?: ToastMessage["type"]) => void;
+}
+
+const AppStoreContext = createContext<AppStoreContextValue | undefined>(undefined);
+
+const STORAGE_KEYS = {
+  USER: "invitemaker_user_v1",
+  DRAFTS: "invitemaker_drafts_v1",
+  ORDERS: "invitemaker_orders_v1",
+};
+
+export function AppStoreProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [drafts, setDrafts] = useState<DraftItem[]>([]);
+  const [orders, setOrders] = useState<OrderItem[]>([]);
+  const [currentlyPlayingVideoId, setCurrentlyPlayingVideoId] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  useEffect(() => {
+    try {
+      const rawUser = localStorage.getItem(STORAGE_KEYS.USER);
+      if (rawUser) setUser(JSON.parse(rawUser));
+      const rawDrafts = localStorage.getItem(STORAGE_KEYS.DRAFTS);
+      if (rawDrafts) setDrafts(JSON.parse(rawDrafts));
+      const rawOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+      if (rawOrders) setOrders(JSON.parse(rawOrders));
+    } catch (e) {
+      console.warn("Failed to hydrate store from localStorage:", e);
+    }
+  }, []);
+
+  const showToast = useCallback((message: string, type: ToastMessage["type"] = "success") => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }, []);
+
+  const loginWithEmail = useCallback(
+    (data: { email: string; firstName?: string; lastName?: string; phone?: string }) => {
+      const emailClean = data.email.trim().toLowerCase();
+      const namePart = emailClean.split("@")[0] || "User";
+      const profile: UserProfile = {
+        _id: `usr_${btoa(emailClean).replace(/[^a-zA-Z0-9]/g, "").slice(0, 12)}`,
+        uid: `usr_${btoa(emailClean).replace(/[^a-zA-Z0-9]/g, "").slice(0, 12)}`,
+        email: emailClean,
+        firstName: data.firstName?.trim() || namePart.charAt(0).toUpperCase() + namePart.slice(1),
+        lastName: data.lastName?.trim() || "",
+        phone: data.phone?.trim() || "",
+        role: "user",
+      };
+      setUser(profile);
+      try {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(profile));
+      } catch {}
+      return profile;
+    },
+    []
+  );
+
+  const updateProfile = useCallback((patch: Partial<UserProfile>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...patch };
+      try {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  }, []);
+
+  const logout = useCallback(() => {
+    setUser(null);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.USER);
+    } catch {}
+    showToast("Logged out successfully", "info");
+  }, [showToast]);
+
+  const saveDraft = useCallback(
+    (params: {
+      templateId: string;
+      templateSlug: string;
+      templateTitle: string;
+      thumbnailUrl: string;
+      price: number;
+      discountPrice?: number;
+      customization: Record<string, string>;
+      styleOverrides?: Record<
+        string,
+        { fontFamily?: string; color?: string; fontSizeScale?: number }
+      >;
+      replaceDraftId?: string;
+      allowDuplicate?: boolean;
+    }) => {
+      const existingForTemplate = drafts.find((d) => d.templateId === params.templateId);
+
+      if (existingForTemplate && !params.replaceDraftId && !params.allowDuplicate) {
+        const sameCust =
+          JSON.stringify(existingForTemplate.customization) ===
+          JSON.stringify(params.customization);
+        return {
+          status: "conflict" as const,
+          conflictType: sameCust
+            ? ("same-customization" as const)
+            : ("different-customization" as const),
+          conflictDraftId: existingForTemplate._id,
+        };
+      }
+
+      if (!params.replaceDraftId && drafts.length >= 10) {
+        return { status: "limit_exceeded" as const };
+      }
+
+      const now = new Date().toISOString();
+      const draftObj: DraftItem = {
+        _id: params.replaceDraftId || `draft_${Date.now()}`,
+        templateId: params.templateId,
+        templateSlug: params.templateSlug,
+        templateTitle: params.templateTitle,
+        thumbnailUrl: params.thumbnailUrl,
+        price: params.price,
+        discountPrice: params.discountPrice,
+        customization: params.customization,
+        styleOverrides: params.styleOverrides,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const nextDrafts = params.replaceDraftId
+        ? drafts.map((d) => (d._id === params.replaceDraftId ? draftObj : d))
+        : [draftObj, ...drafts];
+
+      setDrafts(nextDrafts);
+      try {
+        localStorage.setItem(STORAGE_KEYS.DRAFTS, JSON.stringify(nextDrafts));
+      } catch {}
+
+      return { status: "saved" as const, draft: draftObj };
+    },
+    [drafts]
+  );
+
+  const deleteDraft = useCallback((draftId: string) => {
+    setDrafts((prev) => {
+      const next = prev.filter((d) => d._id !== draftId);
+      try {
+        localStorage.setItem(STORAGE_KEYS.DRAFTS, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const createOrder = useCallback(
+    (orderData: Omit<OrderItem, "_id" | "orderSlug" | "createdAt" | "status">) => {
+      const id = `ORD-${Date.now().toString().slice(-6)}`;
+      const newOrder: OrderItem = {
+        ...orderData,
+        _id: id,
+        orderSlug: id.toLowerCase(),
+        status: "completed",
+        createdAt: new Date().toISOString(),
+      };
+      setOrders((prev) => {
+        const next = [newOrder, ...prev];
+        try {
+          localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      return newOrder;
+    },
+    []
+  );
+
+  return (
+    <AppStoreContext.Provider
+      value={{
+        user,
+        loggedIn: Boolean(user),
+        loginWithEmail,
+        updateProfile,
+        logout,
+        drafts,
+        saveDraft,
+        deleteDraft,
+        orders,
+        createOrder,
+        currentlyPlayingVideoId,
+        setCurrentlyPlayingVideoId,
+        showToast,
+      }}
+    >
+      {children}
+      {/* Toastify-style Notification Container */}
+      <section
+        className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-xs w-full pointer-events-none"
+        aria-live="polite"
+        aria-label="Notifications"
+      >
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            role="alert"
+            className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3.5 rounded-lg shadow-lg border text-sm font-medium transition-all duration-300 ${
+              t.type === "error"
+                ? "bg-[#e74c3c] text-white border-red-600"
+                : t.type === "warning"
+                  ? "bg-amber-500 text-white border-amber-600"
+                  : t.type === "info"
+                    ? "bg-white text-gray-800 border-gray-200"
+                    : "bg-white text-gray-900 border-l-4 border-l-[#07bc0c] border-gray-200"
+            }`}
+          >
+            <span>{t.message}</span>
+            <button
+              type="button"
+              onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+              className="opacity-60 hover:opacity-100 text-xs font-bold px-1"
+              aria-label="Close notification"
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+      </section>
+    </AppStoreContext.Provider>
+  );
+}
+
+export function useAppStore() {
+  const ctx = useContext(AppStoreContext);
+  if (!ctx) throw new Error("useAppStore must be used within AppStoreProvider");
+  return ctx;
+}
