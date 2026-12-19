@@ -28,7 +28,7 @@ export default function Footer() {
               />
             </Link>
             <p className="text-gray-600 leading-relaxed text-sm">
-              Introducing Invite Makers — the easiest way to create beautiful
+              Introducing InviteBazar — the easiest way to create beautiful
               video invitations &amp; greetings instantly. Whether it’s
               weddings, birthdays, anniversaries, or any celebration, we help
               you make it memorable.
@@ -106,27 +106,19 @@ export default function Footer() {
               href="https://wa.me/918737029643"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 mb-2 px-3 py-2 rounded-lg bg-[#25D366] text-white font-semibold shadow-md hover:opacity-90 transition"
+              className="flex items-center justify-center gap-2 mb-3 px-3 py-2.5 rounded-lg bg-[#25D366] text-white font-semibold shadow-md hover:opacity-90 transition"
             >
               Customer Support
             </a>
-            <a
-              href="https://mail.google.com/mail/?view=cm&fs=1&to=invitemaker.in@gmail.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center px-2 py-2 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition font-medium"
-            >
-              Contact Admin
-            </a>
             <div
-              className="font-semibold text-gray-900 mt-2 mb-2"
+              className="font-semibold text-gray-900 mt-3 mb-2"
               style={{ fontFamily: "var(--font-header)" }}
             >
               Follow Us
             </div>
             <div className="flex items-center gap-3">
               <a
-                href="https://www.instagram.com/invitemaker.in/"
+                href="https://www.instagram.com/invitebazar.in/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Follow us on Instagram"

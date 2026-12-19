@@ -61,13 +61,13 @@ export default function PromoBanner() {
         </span>
         {saleName ? (
           <>
-            <span style={{ color: "rgba(255,255,255,0.8)" }}> • </span>
+            <span className="mx-1.5" style={{ color: "rgba(255,255,255,0.85)" }}>•</span>
             <span className="font-semibold">{saleName}</span>
           </>
         ) : null}
       </span>
-      <span style={{ color: "rgba(255,255,255,0.8)" }}>•</span>
-      <span style={{ color: "#ffffff" }}>Ends in</span>
+      <span style={{ color: "rgba(255,255,255,0.85)" }}> • </span>
+      <span style={{ color: "#ffffff" }}>Ends in </span>
       <span className="font-semibold tabular-nums" style={{ color: "#ffffff" }}>
         {remaining === null ? "--h --m --s" : formatCountdown(remaining)}
       </span>

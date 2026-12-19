@@ -683,16 +683,12 @@ export default function VideoEditor({
       className={`flex items-center gap-1.5 xs:gap-2 sm:gap-2 px-2.5 xs:px-3 sm:px-3.5 py-1.5 xs:py-2 bg-gray-100 hover:bg-gray-200 rounded-lg shadow-sm transition-colors duration-200 text-gray-700 font-semibold text-xs xs:text-sm ${className}`}
     >
       <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        viewBox="0 0 32 32"
+        fill="currentColor"
         className="w-4 h-4 text-[#25D366] flex-shrink-0"
         aria-hidden="true"
       >
-        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+        <path d="M16 3C8.82 3 3 8.82 3 16c0 2.29.6 4.52 1.74 6.49L3 29l6.71-1.71A12.93 12.93 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm0 23.62a10.56 10.56 0 0 1-5.38-1.47l-.39-.23-3.98 1.01 1.06-3.88-.25-.4A10.56 10.56 0 0 1 5.38 16C5.38 10.14 10.14 5.38 16 5.38S26.62 10.14 26.62 16 21.86 26.62 16 26.62zm5.82-7.93c-.32-.16-1.88-.93-2.18-1.03-.29-.11-.5-.16-.72.16-.21.32-.82 1.03-1.01 1.24-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66 0 1.57 1.14 3.09 1.3 3.3.16.21 2.25 3.43 5.45 4.81.76.33 1.36.53 1.82.67.76.24 1.46.21 2.01.13.61-.09 1.88-.77 2.15-1.51.27-.74.27-1.38.19-1.51-.08-.13-.29-.21-.61-.37z" />
       </svg>
       <span className="whitespace-nowrap">Support</span>
     </a>
@@ -722,89 +718,71 @@ export default function VideoEditor({
             </button>
           </div>
 
-          {/* Progress Steps */}
+          {/* Progress Steps (continuous flush connector behind circles) */}
           <div className="w-full px-2 xs:px-4 sm:px-8 md:px-12 lg:px-20 xl:px-32 relative max-w-full sm:max-w-none mx-auto">
-            <div className="flex items-center relative">
-              {progressSteps.map((step, idx) => {
+            <div className="relative grid grid-cols-3 items-start">
+              {/* Continuous horizontal connector bar spanning circle 1 center -> circle 3 center */}
+              <div
+                aria-hidden="true"
+                className="absolute left-[16.666%] right-[16.666%] top-3 xs:top-4 sm:top-6 md:top-7 lg:top-8 -translate-y-1/2 h-1 sm:h-1.5 md:h-2 rounded-full z-0 overflow-hidden bg-[#E5E7EB]"
+              >
+                <div
+                  className="h-full transition-all duration-500 rounded-full"
+                  style={{
+                    width: paymentModalOpen ? "100%" : "75%",
+                    background:
+                      "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
+                  }}
+                />
+              </div>
+
+              {progressSteps.map((step) => {
                 const isComplete = step.status === "complete";
                 const isActive = step.status === "active";
                 const isUpcoming = step.status === "upcoming";
-                const isLast = idx === progressSteps.length - 1;
-                const nextStep = progressSteps[idx + 1];
 
                 return (
-                  <React.Fragment key={step.label}>
-                    <div className="flex flex-col items-center z-20 flex-1 min-w-0 xs:min-w-[32px] sm:min-w-[40px] md:min-w-[60px] lg:min-w-[72px] xl:min-w-[80px] relative">
-                      <div
-                        className={`w-6 h-6 xs:w-8 xs:h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 rounded-full flex items-center justify-center shadow-lg border-[2px] xs:border-[2.5px] sm:border-3 md:border-4 transition-all duration-300 relative z-10 ${
-                          isUpcoming
-                            ? "border-gray-300 bg-gray-100"
-                            : "border-brand-end shadow-brand-glow"
-                        }`}
-                        style={
-                          isUpcoming
-                            ? undefined
-                            : {
-                                background:
-                                  "linear-gradient(135deg, var(--brand-start), var(--brand-end))",
-                              }
-                        }
-                      >
-                        {isComplete || isActive ? (
-                          <Check className="w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 text-white stroke-[2px]" />
-                        ) : (
-                          <img
-                            src="/logo/invitebazar-icon.png"
-                            alt={step.label}
-                            width={28}
-                            height={28}
-                            className="object-contain transition-all duration-300 w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7"
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    {!isLast && (
-                      <div className="flex-1 relative h-6 sm:h-10 md:h-14 lg:h-16">
-                        <div
-                          className="absolute left-0 right-0 h-0.5 xs:h-1 sm:h-1 md:h-1.5 lg:h-2 rounded-full shadow-sm transition-all duration-500 z-0"
-                          style={{
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            background:
-                              nextStep?.status === "upcoming" && isActive
-                                ? "linear-gradient(90deg, var(--brand-start) 0%, var(--brand-end) 50%, #E5E7EB 50%, #E5E7EB 100%)"
-                                : nextStep?.status === "upcoming"
-                                  ? "#E5E7EB"
-                                  : "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
-                          }}
+                  <div
+                    key={step.label}
+                    className="flex flex-col items-center relative z-10 px-1"
+                  >
+                    <div
+                      className={`w-6 h-6 xs:w-8 xs:h-8 sm:w-12 sm:h-12 md:w-14 md:h-14 lg:w-16 lg:h-16 rounded-full flex items-center justify-center shadow-lg border-[2px] xs:border-[2.5px] sm:border-[3px] md:border-4 transition-all duration-300 ${
+                        isUpcoming
+                          ? "border-gray-200 bg-gray-100"
+                          : "border-white shadow-brand-glow"
+                      }`}
+                      style={
+                        isUpcoming
+                          ? undefined
+                          : {
+                              background:
+                                "linear-gradient(135deg, var(--brand-start), var(--brand-end))",
+                            }
+                      }
+                    >
+                      {isComplete || isActive ? (
+                        <Check className="w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 text-white stroke-[2.5px]" />
+                      ) : (
+                        <img
+                          src="/logo/invitebazar-icon.png"
+                          alt={step.label}
+                          width={28}
+                          height={28}
+                          className="object-contain transition-all duration-300 w-3 h-3 xs:w-3.5 xs:h-3.5 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7"
                         />
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-
-            <div className="flex items-start relative mt-1.5 xs:mt-2 sm:mt-2.5 md:mt-3">
-              {progressSteps.map((step, idx) => {
-                const isUpcoming = step.status === "upcoming";
-                const isLast = idx === progressSteps.length - 1;
-                return (
-                  <React.Fragment key={`label-${step.label}`}>
-                    <div className="flex flex-col items-center flex-1 min-w-0 px-0.5 xs:px-1 sm:px-1.5">
-                      <span
-                        className={`text-[10px] sm:text-xs md:text-sm lg:text-base font-semibold text-center leading-tight transition-colors duration-300 ${
-                          isUpcoming
-                            ? "text-gray-400"
-                            : "text-[var(--brand-end)] font-bold"
-                        }`}
-                      >
-                        {step.label}
-                      </span>
+                      )}
                     </div>
-                    {!isLast && <div className="flex-1" />}
-                  </React.Fragment>
+                    <span
+                      className={`mt-2 sm:mt-2.5 md:mt-3 text-[10px] sm:text-xs md:text-sm lg:text-base font-semibold text-center leading-tight transition-colors duration-300 ${
+                        isUpcoming
+                          ? "text-gray-400"
+                          : "text-[var(--foreground)] font-semibold"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
                 );
               })}
             </div>
@@ -833,6 +811,7 @@ export default function VideoEditor({
                 templateId={template._id}
                 posterUrl={template.thumbnailUrl}
                 script={renderScript}
+                fallbackDuration={Number(template.duration) || 25}
                 values={values}
                 styleOverrides={styleOverrides}
                 seekRequest={seekRequest}

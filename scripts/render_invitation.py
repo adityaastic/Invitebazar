@@ -574,6 +574,20 @@ def build_element_sprite(
                 "rgba": np.array(cropped, dtype=np.float32),
             }
         elif not el["dynamic"]:
+            aspect = bw / max(1.0, bh)
+            medallion_path = Path(__file__).resolve().parent.parent / "public" / "ornaments" / "ganesh-medallion.png"
+            if bw >= 140 * scale_x and bh >= 140 * scale_y and 0.55 <= aspect <= 1.85 and medallion_path.exists():
+                med = Image.open(medallion_path).convert("RGBA")
+                size = max(16, int(round(min(bw, bh) * 0.86)))
+                med_resized = med.resize((size, size), Image.Resampling.LANCZOS)
+                cx_glob = int(round(bx + bw / 2.0))
+                cy_glob = int(round(by + bh / 2.0))
+                return {
+                    "el": el,
+                    "x": cx_glob - size // 2,
+                    "y": cy_glob - size // 2,
+                    "rgba": np.array(med_resized, dtype=np.float32),
+                }
             # Subtle vector ornamental divider matching color_overlay (gold fallback if unspecified)
             col = parse_color_rgba(el.get("colorOverlay") or "#9a7b2c")
             max_alpha = 220 if el.get("colorOverlay") else 135
@@ -632,9 +646,13 @@ def build_element_sprite(
             ls_px = el["letterSpacing"] * mid
             font = fonts.get_font(fam, fw, italic, int(round(mid)), text)
             lines = wrap_lines(ddraw, text, font, bw * 0.99, ls_px)
-            tot_h = len(lines) * mid * el["lineHeight"]
+            tot_h = (
+                mid * min(el["lineHeight"], 1.15)
+                if len(lines) == 1
+                else mid + (len(lines) - 1) * mid * el["lineHeight"]
+            )
             widest = max((measure_text_w(ddraw, ln, font, ls_px) for ln in lines), default=0.0)
-            if tot_h <= bh * 1.06 and widest <= bw * 1.02:
+            if tot_h <= bh * 0.94 and widest <= bw * 1.0:
                 best_sz = mid
                 best_lines = lines
                 lo = mid + 0.5
@@ -659,8 +677,8 @@ def build_element_sprite(
         tdraw = ImageDraw.Draw(text_img)
 
         line_step = final_sz * el["lineHeight"]
-        total_block_h = len(lines) * line_step
-        start_y = pad + (bh - total_block_h) * el["yAlignment"] + line_step / 2.0
+        total_block_h = final_sz if len(lines) == 1 else final_sz + (len(lines) - 1) * line_step
+        start_y = pad + (bh - total_block_h) * el["yAlignment"] + final_sz / 2.0
 
         def draw_lines_onto(draw_obj: ImageDraw.ImageDraw, col: tuple[int, int, int, int], dx=0.0, dy=0.0, sw_px=0, scol=None):
             for li, ln in enumerate(lines):

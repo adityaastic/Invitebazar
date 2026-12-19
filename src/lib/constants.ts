@@ -121,49 +121,49 @@ export const KEYWORD_PILL_COLORS = [
 
 export const FAQ_ITEMS = [
   {
-    question: "How does InviteMaker work?",
+    question: "What is InviteBazar and how does it work?",
     answer:
-      "InviteMaker is a simple 3-step platform: Browse and select a video template, customize it with your event details (names, dates, venue, photos) using our live preview editor, and download your high-definition video invitation instantly after payment.",
+      "InviteBazar is an instant online video invitation maker. Simply browse our collection, choose your favorite template, customize your names, dates, and event details with a live preview, and download your Full HD watermark-free video right after payment.",
   },
   {
-    question: "Can I preview my invitation before paying?",
+    question: "Can I edit my video invitation before paying?",
     answer:
-      "Yes! Our 'Edit First, Pay Later' feature lets you customize every detail and watch a real-time live preview of your personalized video invitation completely free. You only pay when you are 100% satisfied and ready to download the full HD version without watermark.",
+      "Yes! With our 'Edit First, Pay Later' editor, you can customize every line of text, upload photos, and preview the full video completely free. You only pay when you are 100% satisfied with your invitation.",
   },
   {
-    question: "How long does it take to get my HD video after payment?",
+    question: "Are the final invitations Full HD quality without watermark?",
     answer:
-      "Your HD video is rendered automatically right after payment and typically takes 2 to 5 minutes. You can download it directly from the website and also receive a download link via email.",
+      "Yes! Once you complete payment, your final invitation is rendered in crisp Full HD (1080×1920 vertical 9:16 MP4) with crystal-clear audio and zero watermarks — ready to share directly on WhatsApp and Instagram.",
   },
   {
-    question: "Can I change the background music or song in the video?",
+    question: "How long does it take to receive my HD video after payment?",
     answer:
-      "Yes! Song changes are completely FREE. After purchasing your template, simply DM us on Instagram (@invitemaker.in) with your order details and preferred song, and our team will update the audio for you at no extra cost.",
+      "Your HD video begins rendering automatically right after payment and is usually ready to download within 2 to 5 minutes directly from your Orders page.",
   },
   {
-    question: "Can I add or remove functions/slides in a wedding invitation?",
+    question: "Can I change the background song or music in the video?",
     answer:
-      "Absolutely. We offer templates for 1, 2, 3, 4, and 5+ functions. Plus, removing unwanted slides or rearranging function order is included FREE with your purchase — just message our support team on Instagram.",
+      "Yes! Song changes are completely FREE after purchase. Just message us on WhatsApp at +91 87370 29643 with your order details and preferred song, and our team will update the audio for you at no extra cost.",
   },
   {
-    question: "What video format and quality will I receive?",
+    question: "Can I remove unwanted functions or rearrange slides?",
     answer:
-      "You will receive a Full HD (1080×1920 vertical 9:16) MP4 video file with crystal-clear audio and zero watermarks, optimized for sharing directly on WhatsApp, Instagram, and email.",
+      "Absolutely! You can choose templates with 1, 2, 3, 4, or 5+ functions. Removing any extra function slides or rearranging the function order is included FREE after purchase — simply message our WhatsApp support (+91 87370 29643).",
   },
   {
-    question: "Do I need any design or video editing skills?",
+    question: "Do I need any video editing or design skills?",
     answer:
-      "Not at all! All animations, transitions, fonts, and effects are pre-built into our templates. You simply type in your text and upload photos in a simple form, and the video updates automatically.",
+      "Not at all! All animations, transitions, royal typography, and music are pre-designed. Just fill out the simple text fields in the editor and watch your invitation update automatically.",
   },
   {
-    question: "Can I save my work and finish editing later?",
+    question: "Can I save my draft and finish editing later?",
     answer:
-      "Yes, you can click 'Save Draft' in the editor to save your customized details to your account and resume editing anytime from the Drafts section.",
+      "Yes! Click 'Save Draft' in the editor to save your details to your account so you can come back and complete your invitation anytime from the Drafts section.",
   },
   {
-    question: "What if I made a typo after downloading the video?",
+    question: "What if I spot a typo or need changes after downloading?",
     answer:
-      "Please double-check all spellings and dates in the live preview before paying. If you still need changes after delivery, revisions are available via our Instagram support (@invitemaker.in).",
+      "Please double-check all names, dates, and spellings in the live preview before purchasing. If you still need edits after delivery, message our WhatsApp support team at +91 87370 29643 and we'll be happy to help you re-export.",
   },
 ];
 
@@ -319,7 +319,7 @@ export const BLOG_POSTS = [
       "1. Royal Caricature & Illustrated Storylines: Couples love custom-style animated avatars surrounded by marigolds, palace arches, or beach sunsets.",
       "2. Minimalist Photo Reel: Highlight your pre-wedding shoot with a clean, vertical 9:16 video layout designed specifically for WhatsApp and Instagram Stories.",
       "3. Multi-Language Cultural Themes: Whether it's an Anand Karaj in Punjab, a South Indian Muhurtham, or a Marwari royal wedding, adding a traditional shloka or greeting line makes families feel warmly welcomed.",
-      "With InviteMaker, you can pick any Save the Date template, type in your names and wedding date, preview the animation live in your browser, and download the Full HD MP4 in minutes.",
+      "With InviteBazar, you can pick any Save the Date template, type in your names and wedding date, preview the animation live in your browser, and download the Full HD MP4 in minutes.",
     ],
   },
   {
@@ -331,7 +331,7 @@ export const BLOG_POSTS = [
     excerpt:
       "Compare the real cost, delivery speed, and guest convenience of traditional printed wedding cards versus Full HD WhatsApp video invitations.",
     content: [
-      "Printing 300 to 500 physical wedding cards, plus envelopes and courier charges, easily costs ₹25,000 to ₹75,000+. By comparison, a premium HD video invitation on InviteMaker costs between ₹349 and ₹899 once — and can be shared with unlimited guests on WhatsApp.",
+      "Printing 300 to 500 physical wedding cards, plus envelopes and courier charges, easily costs ₹25,000 to ₹75,000+. By comparison, a premium HD video invitation on InviteBazar costs between ₹299 and ₹899 once — and can be shared with unlimited guests on WhatsApp.",
       "Beyond cost savings, digital video invitations include music, multiple ceremony slides (Haldi, Mehendi, Sangeet, Wedding, Reception), and instant delivery across the globe.",
     ],
   },
@@ -342,9 +342,9 @@ export const BLOG_POSTS = [
     featured: false,
     category: "Tutorials",
     excerpt:
-      "Learn how to customize a studio-quality 1080p video invitation in 3 simple steps using InviteMaker's browser-based live preview editor.",
+      "Learn how to customize a studio-quality 1080p video invitation in 3 simple steps using InviteBazar's browser-based live preview editor.",
     content: [
-      "You don't need After Effects, Premiere Pro, or Canva skills to make a cinematic event video. InviteMaker handles all keyframe animations, particle effects, and typography automatically.",
+      "You don't need After Effects, Premiere Pro, or Canva skills to make a cinematic event video. InviteBazar handles all keyframe animations, particle effects, and typography automatically.",
       "Step 1: Pick a template from Wedding, Engagement, Birthday, Baby Shower, or House Warming.",
       "Step 2: Enter your event details and upload photos in the side panel while watching the live preview update.",
       "Step 3: Download your watermark-free Full HD video and share directly on WhatsApp.",

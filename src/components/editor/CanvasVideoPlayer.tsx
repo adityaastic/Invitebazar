@@ -13,6 +13,7 @@ interface CanvasVideoPlayerProps {
   templateId: string;
   posterUrl: string;
   script: ParsedRenderScript | null;
+  fallbackDuration?: number;
   values: Record<string, string>;
   styleOverrides: Record<string, FieldStyleOverride>;
   seekRequest: { time: number; seq: number } | null;
@@ -94,6 +95,7 @@ export default function CanvasVideoPlayer({
   templateId,
   posterUrl,
   script,
+  fallbackDuration = 25,
   values,
   styleOverrides,
   seekRequest,
@@ -111,7 +113,7 @@ export default function CanvasVideoPlayer({
   const [isBuffering, setIsBuffering] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(script?.duration || 20);
+  const [duration, setDuration] = useState(script?.duration || fallbackDuration || 25);
 
   // Refs for zero-rebind 60fps canvas loop
   const scriptRef = useRef(script);
@@ -161,11 +163,13 @@ export default function CanvasVideoPlayer({
 
   // Update duration and seek to first scene preview frame once script loads
   useEffect(() => {
-    if (script?.duration && (!videoRef.current || !videoRef.current.duration)) {
-      setDuration(script.duration);
+    const v = videoRef.current;
+    const vidDur = v && Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+    const nextDur = Math.max(vidDur, script?.duration || 0, fallbackDuration || 0);
+    if (nextDur > 0) {
+      setDuration(nextDur);
     }
     const firstPreview = script?.scenes?.[0]?.previewTime;
-    const v = videoRef.current;
     if (
       firstPreview &&
       firstPreview > 0 &&
@@ -181,7 +185,7 @@ export default function CanvasVideoPlayer({
         // ignore if video is not seekable yet
       }
     }
-  }, [script]);
+  }, [script, fallbackDuration]);
 
   // Handle external seek requests (e.g. clicking a slide or editing a field in a specific scene)
   useEffect(() => {
@@ -290,9 +294,16 @@ export default function CanvasVideoPlayer({
           }
 
           uiTick++;
-          if (video && (playingRef.current ? uiTick % 4 === 0 : uiTick % 20 === 0)) {
+          if (video && (playingRef.current ? uiTick % 4 === 0 : uiTick % 15 === 0)) {
+            const vidDur =
+              Number.isFinite(video.duration) && video.duration > 0
+                ? video.duration
+                : durationRef.current;
+            if (Math.abs(vidDur - durationRef.current) > 0.25) {
+              setDuration(vidDur);
+            }
             setCurrentTime(t);
-            onTimeChangeRef.current?.(t, video.duration || durationRef.current, !video.paused);
+            onTimeChangeRef.current?.(t, vidDur, !video.paused);
           }
         }
       }
@@ -348,7 +359,7 @@ export default function CanvasVideoPlayer({
           onLoadedMetadata={(e) => {
             const d = e.currentTarget.duration;
             if (d && Number.isFinite(d)) {
-              setDuration(d);
+              setDuration(Math.max(d, scriptRef.current?.duration || 0));
             }
             // Jump to first scene preview time so user immediately sees rendered text inside the video
             if (scriptRef.current?.scenes?.[0]) {
@@ -357,6 +368,12 @@ export default function CanvasVideoPlayer({
                 e.currentTarget.currentTime = firstPreview;
                 setCurrentTime(firstPreview);
               }
+            }
+          }}
+          onDurationChange={(e) => {
+            const d = e.currentTarget.duration;
+            if (d && Number.isFinite(d)) {
+              setDuration(Math.max(d, scriptRef.current?.duration || 0));
             }
           }}
           onLoadedData={() => {
@@ -410,15 +427,15 @@ export default function CanvasVideoPlayer({
           </div>
         )}
 
-        {/* Center Play Badge when paused & ready */}
+        {/* Center Play Badge on hover when paused & ready (keeps preview artwork unobstructed) */}
         {!isPlaying && videoReady && (
           <button
             type="button"
             onClick={togglePlay}
             aria-label="Play live video preview"
-            className="absolute inset-0 z-20 flex items-center justify-center bg-black/5 group-hover:bg-black/15 transition-colors cursor-pointer"
+            className="absolute inset-0 z-20 flex items-center justify-center bg-transparent hover:bg-black/10 transition-colors cursor-pointer"
           >
-            <span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg group-hover:scale-105 transition-transform">
+            <span className="w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm border border-white/30 flex items-center justify-center text-white shadow-lg opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-200">
               <Play size={22} fill="currentColor" className="ml-0.5" />
             </span>
           </button>

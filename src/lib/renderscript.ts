@@ -755,7 +755,10 @@ function fitFontSize(
     const lsPx = el.letterSpacing * mid;
     ctx.font = `${fontItalic ? "italic " : ""}${fontWeight} ${mid}px "${fontFamily}", Georgia, serif`;
     const wrapped = wrapTextToWidth(ctx, text, boxWidth * 0.99, lsPx);
-    const totalH = wrapped.length * mid * el.lineHeight;
+    const totalH =
+      wrapped.length === 1
+        ? mid * Math.min(el.lineHeight, 1.15)
+        : mid + (wrapped.length - 1) * mid * el.lineHeight;
     let widest = 0;
     for (const ln of wrapped) {
       const w = ctx.measureText(ln).width + Math.max(0, ln.length - 1) * lsPx;
@@ -890,6 +893,15 @@ export function renderScriptFrameToCanvas(
   const activeTextSample = active.find((e) => e.type === "text" && e.fillColor);
   const fallbackOrnamentColor = activeTextSample?.fillColor || "#9a7b2c";
 
+  // Detect whether this script uses traditional Hindu/Ganesh blessing motifs
+  const scriptHasAuspiciousCue = script.elements.some((e) => {
+    if (e.type !== "text") return false;
+    const hay = `${e.name} ${e.text}`;
+    return /[\u0900-\u097F]|ganesh|shlok|blessing|shubh|vivah|namah|mantra|wedding/i.test(
+      hay
+    );
+  });
+
   for (const el of active) {
     const { enterAnim, enterP, exitAnim, exitP } = computeAnimationState(el, t);
     const combinedAlpha = el.opacity * Math.min(enterP, exitP);
@@ -956,16 +968,43 @@ export function renderScriptFrameToCanvas(
           ctx.restore();
         }
       } else if (!el.dynamic) {
-        const ornamentColor = el.colorOverlay || fallbackOrnamentColor;
-        drawOrnamentalDivider(
-          ctx,
-          boxLeft,
-          boxTop,
-          boxWidth,
-          boxHeight,
-          ornamentColor,
-          el.colorOverlay ? combinedAlpha : combinedAlpha * 0.55
-        );
+        const aspect = boxWidth / Math.max(1, boxHeight);
+        const isMedallionBox =
+          scriptHasAuspiciousCue &&
+          boxWidth >= 140 &&
+          boxHeight >= 140 &&
+          aspect >= 0.55 &&
+          aspect <= 1.85;
+
+        if (isMedallionBox) {
+          const medallionUrl = "/ornaments/ganesh-medallion.png";
+          let medImg = imageCache.get(medallionUrl);
+          if (!medImg) {
+            medImg = new Image();
+            medImg.src = medallionUrl;
+            imageCache.set(medallionUrl, medImg);
+          }
+          if (medImg.complete && medImg.naturalWidth > 0) {
+            const size = Math.min(boxWidth, boxHeight) * 0.86;
+            const dx = boxLeft + (boxWidth - size) / 2;
+            const dy = boxTop + (boxHeight - size) / 2;
+            ctx.save();
+            ctx.globalAlpha = combinedAlpha;
+            ctx.drawImage(medImg, dx, dy, size, size);
+            ctx.restore();
+          }
+        } else {
+          const ornamentColor = el.colorOverlay || fallbackOrnamentColor;
+          drawOrnamentalDivider(
+            ctx,
+            boxLeft,
+            boxTop,
+            boxWidth,
+            boxHeight,
+            ornamentColor,
+            el.colorOverlay ? combinedAlpha : combinedAlpha * 0.55
+          );
+        }
       }
       ctx.restore();
       continue;
@@ -1037,9 +1076,12 @@ export function renderScriptFrameToCanvas(
       }
 
       const lineStep = fontSize * el.lineHeight;
-      const totalBlockH = lines.length * lineStep;
+      const totalBlockH =
+        lines.length === 1
+          ? fontSize
+          : fontSize + (lines.length - 1) * lineStep;
       const startY =
-        boxTop + (boxHeight - totalBlockH) * el.yAlignment + lineStep / 2;
+        boxTop + (boxHeight - totalBlockH) * el.yAlignment + fontSize / 2;
 
       const activeAnim = enterP < 0.999 ? enterAnim : exitP < 0.999 ? exitAnim : undefined;
       const animP = enterP < 0.999 ? enterP : exitP;
