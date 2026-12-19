@@ -103,6 +103,7 @@ export default function CanvasVideoPlayer({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const posterImgRef = useRef<HTMLImageElement | null>(null);
+  const watermarkImgRef = useRef<HTMLImageElement | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -119,6 +120,7 @@ export default function CanvasVideoPlayer({
   const onTimeChangeRef = useRef(onTimeChange);
   const playingRef = useRef(isPlaying);
   const durationRef = useRef(duration);
+  const showWatermarkRef = useRef(showWatermark);
 
   scriptRef.current = script;
   valuesRef.current = values;
@@ -126,6 +128,7 @@ export default function CanvasVideoPlayer({
   onTimeChangeRef.current = onTimeChange;
   playingRef.current = isPlaying;
   durationRef.current = duration;
+  showWatermarkRef.current = showWatermark;
 
   // Dynamically load every font used in source.json + custom overrides
   const allFontFamilies = useMemo(() => {
@@ -145,10 +148,16 @@ export default function CanvasVideoPlayer({
   useEffect(() => {
     if (!posterUrl) return;
     const img = new Image();
-    img.crossOrigin = "anonymous";
     img.src = posterUrl;
     posterImgRef.current = img;
   }, [posterUrl]);
+
+  // Preload InviteBazar preview watermark image (drawn directly into preview canvas)
+  useEffect(() => {
+    const wm = new Image();
+    wm.src = "/logo/invitebazar-watermark.png";
+    watermarkImgRef.current = wm;
+  }, []);
 
   // Update duration when script loads
   useEffect(() => {
@@ -244,6 +253,58 @@ export default function CanvasVideoPlayer({
           }
 
           ctx.restore();
+
+          // 4. Composite InviteBazar preview watermark directly onto preview canvas (desktop + mobile)
+          if (showWatermarkRef.current) {
+            const wm = watermarkImgRef.current;
+            if (wm && wm.complete && wm.naturalWidth > 0) {
+              const aspect = wm.naturalWidth / wm.naturalHeight;
+
+              // Subtle diagonal tiled InviteBazar watermarks across the preview frame
+              ctx.save();
+              ctx.globalAlpha = 0.34;
+              const tileW = cw * 0.44;
+              const tileH = tileW / aspect;
+              const positions: [number, number][] = [
+                [cw * 0.28, ch * 0.24],
+                [cw * 0.74, ch * 0.38],
+                [cw * 0.28, ch * 0.56],
+                [cw * 0.74, ch * 0.72],
+              ];
+              for (const [cx, cy] of positions) {
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate((-24 * Math.PI) / 180);
+                ctx.drawImage(wm, -tileW / 2, -tileH / 2, tileW, tileH);
+                ctx.restore();
+              }
+              ctx.restore();
+
+              // Crisp top-right frosted InviteBazar badge
+              ctx.save();
+              const badgeLogoW = cw * 0.28;
+              const badgeLogoH = badgeLogoW / aspect;
+              const padX = 10;
+              const padY = 6;
+              const bx = cw - badgeLogoW - padX * 2 - 12;
+              const by = 12;
+              const bw = badgeLogoW + padX * 2;
+              const bh = badgeLogoH + padY * 2;
+              const br = bh / 2;
+              ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+              ctx.beginPath();
+              ctx.moveTo(bx + br, by);
+              ctx.arcTo(bx + bw, by, bx + bw, by + bh, br);
+              ctx.arcTo(bx + bw, by + bh, bx, by + bh, br);
+              ctx.arcTo(bx, by + bh, bx, by, br);
+              ctx.arcTo(bx, by, bx + bw, by, br);
+              ctx.closePath();
+              ctx.fill();
+              ctx.globalAlpha = 0.94;
+              ctx.drawImage(wm, bx + padX, by + padY, badgeLogoW, badgeLogoH);
+              ctx.restore();
+            }
+          }
 
           uiTick++;
           if (video && (playingRef.current ? uiTick % 4 === 0 : uiTick % 20 === 0)) {
@@ -351,6 +412,7 @@ export default function CanvasVideoPlayer({
           width={540}
           height={960}
           onClick={togglePlay}
+          onContextMenu={(e) => e.preventDefault()}
           className="absolute inset-0 w-full h-full object-cover z-10 cursor-pointer block"
         />
 
@@ -379,22 +441,13 @@ export default function CanvasVideoPlayer({
           </button>
         )}
 
-        {/* InviteBazar Preview Watermarks (never included in exported Full HD MP4) */}
+        {/* InviteBazar Preview Bottom Ribbon (all viewports, never included in exported Full HD MP4) */}
         {showWatermark && (
-          <>
-            <img
-              src="/logo/invitebazar-watermark-strip.png"
-              alt="InviteBazar watermark"
-              className="hidden lg:block absolute inset-0 z-30 w-full h-full object-cover opacity-25 pointer-events-none select-none"
-            />
-            <img
-              src="/logo/invitebazar-watermark.png"
-              alt="InviteBazar watermark"
-              width={96}
-              height={30}
-              className="hidden lg:block absolute top-1.5 right-2 z-30 w-24 h-auto object-contain opacity-85 drop-shadow pointer-events-none select-none"
-            />
-          </>
+          <img
+            src="/logo/invitebazar-watermark-strip.png"
+            alt="InviteBazar watermark"
+            className="block absolute inset-0 z-30 w-full h-full object-cover opacity-40 pointer-events-none select-none"
+          />
         )}
 
         {/* Engine Status Badge */}
