@@ -214,14 +214,14 @@ export default function CategoryGalleryView({
       (isWeddingSelected && selectedFunctions.length > 0)
   );
 
-  // Page Title Formatting matching invitemaker.in ("Wedding Templates", "All Templates", etc.)
+  // Page Title Formatting matching invitemaker.in ("Video Invitation Templates", "Wedding Templates", etc.)
   const headingText = selectedSubcategory
     ? `${selectedSubcategory} Templates`
     : selectedCategoryName
       ? `${selectedCategoryName} Templates`
       : searchQuery
         ? `Search: "${searchQuery}"`
-        : "All Templates";
+        : "Video Invitation Templates";
 
   const renderSidebarCards = () => (
     <div className="space-y-4">
@@ -748,13 +748,15 @@ export default function CategoryGalleryView({
                     Filter &amp; Sort
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleClearAll}
-                  className="text-xs font-semibold text-[var(--accent)] hover:opacity-80 transition-opacity cursor-pointer"
-                >
-                  Reset All
-                </button>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    className="text-xs font-semibold text-[var(--accent)] hover:opacity-80 transition-opacity cursor-pointer"
+                  >
+                    Reset All
+                  </button>
+                )}
               </div>
               {renderSidebarCards()}
             </aside>

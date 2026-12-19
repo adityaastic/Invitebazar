@@ -242,12 +242,12 @@ export default function TemplateCard({ template }: TemplateCardProps) {
             className="text-[13.5px] font-bold text-[var(--foreground)]"
             style={{ fontFamily: "var(--font-body)" }}
           >
-            ₹{effectivePrice.toLocaleString("en-IN")}
+            ₹{effectivePrice}
           </span>
           {originalPrice > effectivePrice && (
             <>
               <span className="text-[10px] text-[var(--muted-foreground)] line-through">
-                ₹{originalPrice.toLocaleString("en-IN")}
+                ₹{originalPrice}
               </span>
               <span className="text-[10px] font-semibold text-[var(--accent)]">
                 {discountPct}% OFF
