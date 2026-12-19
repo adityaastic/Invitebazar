@@ -677,7 +677,7 @@ export default function VideoEditor({
 
   const renderSupportButton = (_gradientId: string, className = "") => (
     <a
-      href="https://wa.me/919227091506"
+      href="https://wa.me/918737029643"
       target="_blank"
       rel="noopener noreferrer"
       className={`flex items-center gap-1.5 xs:gap-2 sm:gap-2 px-2.5 xs:px-3 sm:px-3.5 py-1.5 xs:py-2 bg-gray-100 hover:bg-gray-200 rounded-lg shadow-sm transition-colors duration-200 text-gray-700 font-semibold text-xs xs:text-sm ${className}`}
@@ -867,7 +867,7 @@ export default function VideoEditor({
                   <p className="flex-1 min-w-0 text-xs sm:text-sm text-gray-800 leading-relaxed">
                     Song changes are free —{" "}
                     <a
-                      href="https://wa.me/919227091506"
+                      href="https://wa.me/918737029643"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] underline underline-offset-2"

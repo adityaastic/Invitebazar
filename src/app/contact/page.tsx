@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, MessageSquare, Clock, Send, CheckCircle2, Instagram, HelpCircle } from "lucide-react";
+import { Mail, MessageSquare, MessageCircle, Clock, Send, CheckCircle2, HelpCircle } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 
 export default function ContactPage() {
@@ -72,21 +72,21 @@ export default function ContactPage() {
             </div>
 
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-              <div className="w-11 h-11 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center mb-4">
-                <Instagram className="w-5 h-5" />
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#25D366] flex items-center justify-center mb-4">
+                <MessageCircle className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-[#212121]">Instagram Direct Support</h3>
+              <h3 className="text-lg font-bold text-[#212121]">WhatsApp Support</h3>
               <p className="text-xs text-gray-500 mt-1 mb-4">
-                Message us on Instagram for fast responses and live customization assistance.
+                Message us directly on WhatsApp for fast responses, song changes, and live customization assistance.
               </p>
               <a
-                href="https://www.instagram.com/invitemaker.in"
+                href="https://wa.me/918737029643"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white text-xs font-bold shadow-sm hover:opacity-95 transition-opacity"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-bold shadow-sm hover:opacity-95 transition-opacity"
               >
-                <Instagram className="w-4 h-4" />
-                @invitemaker.in
+                <MessageCircle className="w-4 h-4" />
+                +91 87370 29643
               </a>
             </div>
 

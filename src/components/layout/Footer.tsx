@@ -103,10 +103,10 @@ export default function Footer() {
             </div>
             <p className="text-sm text-gray-600 mb-2">Have questions?</p>
             <a
-              href="https://instagram.com/invitemaker.in"
+              href="https://wa.me/918737029643"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center mb-2 px-2 py-2 rounded-lg bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white font-semibold shadow-md hover:opacity-90 transition"
+              className="flex items-center justify-center gap-2 mb-2 px-3 py-2 rounded-lg bg-[#25D366] text-white font-semibold shadow-md hover:opacity-90 transition"
             >
               Customer Support
             </a>

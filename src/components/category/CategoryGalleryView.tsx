@@ -21,7 +21,7 @@ import {
 } from "@/lib/constants";
 import TemplateCard from "@/components/templates/TemplateCard";
 
-const WHATSAPP_SUPPORT_URL = "https://wa.me/919227091506";
+const WHATSAPP_SUPPORT_URL = "https://wa.me/918737029643";
 const BATCH_SIZE = 20;
 
 interface CategoryGalleryViewProps {
