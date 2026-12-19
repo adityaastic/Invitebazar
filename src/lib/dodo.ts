@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import DodoPayments from "dodopayments";
 
 export type DodoEnvironment = "live_mode" | "test_mode";
@@ -86,12 +88,61 @@ interface ResolvedDodoProduct {
   usePayWhatYouWantAmount: boolean;
 }
 
-// Short-lived in-memory cache of Dodo products by INR minor unit (paise)
+const PRODUCT_CACHE_FILE = path.join(
+  process.cwd(),
+  "storage",
+  "dodo-products-cache.json"
+);
+
+// Per-environment in-memory cache of fixed-price INR products (keyed by minor unit paise)
 let cachedProducts: {
+  env: DodoEnvironment;
   fetchedAt: number;
   byExactPaise: Map<number, string>;
-  pwywProductId?: string;
 } | null = null;
+
+// Deduplicate concurrent creations for the same (env, amountPaise)
+const inflightCreates = new Map<string, Promise<string>>();
+
+function readDiskProductCache(env: DodoEnvironment): Record<string, string> {
+  try {
+    if (!fs.existsSync(PRODUCT_CACHE_FILE)) return {};
+    const parsed = JSON.parse(fs.readFileSync(PRODUCT_CACHE_FILE, "utf8")) as Record<
+      string,
+      Record<string, string>
+    >;
+    return parsed[env] && typeof parsed[env] === "object" ? parsed[env] : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDiskProductCache(
+  env: DodoEnvironment,
+  byExactPaise: Map<number, string>
+): void {
+  try {
+    fs.mkdirSync(path.dirname(PRODUCT_CACHE_FILE), { recursive: true });
+    let all: Record<string, Record<string, string>> = {};
+    if (fs.existsSync(PRODUCT_CACHE_FILE)) {
+      try {
+        all = JSON.parse(fs.readFileSync(PRODUCT_CACHE_FILE, "utf8"));
+      } catch {
+        all = {};
+      }
+    }
+    const envObj: Record<string, string> = {};
+    for (const [paise, productId] of byExactPaise.entries()) {
+      envObj[String(paise)] = productId;
+    }
+    all[env] = envObj;
+    const tmp = `${PRODUCT_CACHE_FILE}.${process.pid}.${Date.now()}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(all, null, 2), "utf8");
+    fs.renameSync(tmp, PRODUCT_CACHE_FILE);
+  } catch (err) {
+    console.warn("[dodo] Failed to persist product cache:", err);
+  }
+}
 
 function parseEnvProductMap(): Record<string, string> {
   const raw = process.env.DODO_PRODUCT_ID_MAP?.trim();
@@ -107,12 +158,59 @@ function parseEnvProductMap(): Record<string, string> {
   return {};
 }
 
+async function syncProductsFromDodo(
+  client: DodoPayments,
+  env: DodoEnvironment
+): Promise<Map<number, string>> {
+  const now = Date.now();
+  if (
+    cachedProducts &&
+    cachedProducts.env === env &&
+    now - cachedProducts.fetchedAt < 120_000
+  ) {
+    return cachedProducts.byExactPaise;
+  }
+
+  const byExactPaise = new Map<number, string>();
+
+  // Hydrate known disk mappings first
+  const disk = readDiskProductCache(env);
+  for (const [k, v] of Object.entries(disk)) {
+    const n = Number(k);
+    if (Number.isFinite(n) && n > 0 && typeof v === "string" && v) {
+      byExactPaise.set(n, v);
+    }
+  }
+
+  // Refresh from live/test Dodo account so existing products are always reused
+  for await (const prod of client.products.list()) {
+    const currency = String(prod.currency || "").toUpperCase();
+    if (currency !== "INR") continue;
+    if (prod.is_recurring) continue;
+    const pDetail = prod.price_detail as
+      | { pay_what_you_want?: boolean }
+      | undefined;
+    if (pDetail?.pay_what_you_want) continue;
+
+    if (typeof prod.price === "number" && prod.price > 0) {
+      byExactPaise.set(prod.price, prod.product_id);
+    }
+  }
+
+  cachedProducts = { env, fetchedAt: now, byExactPaise };
+  writeDiskProductCache(env, byExactPaise);
+  return byExactPaise;
+}
+
 /**
- * Resolves a Dodo Payments `product_id` for a server-calculated INR amount (in whole rupees).
- * Priority:
- *   1. Explicit `DODO_PRODUCT_ID_MAP` env JSON by slug or exact INR amount (e.g. "449")
- *   2. Exact-price INR one-time product already created in Dodo Payments account
- *   3. `DODO_DEFAULT_PRODUCT_ID` env var (pay-what-you-want product where server passes `amount` in paise)
+ * Resolves a fixed-price INR Dodo Payments `product_id` for any server-calculated price
+ * (including dynamically updated Admin Panel prices or discounted coupon totals).
+ *
+ * Resolution order:
+ *   1. Explicit `DODO_PRODUCT_ID_MAP` env JSON override (optional)
+ *   2. Exact-price INR one-time product already in Dodo Payments (cached in memory + disk)
+ *   3. Auto-creates a fixed-price INR `digital_products` item in Dodo Payments on demand
+ *      so new Admin Panel prices & discounts work automatically with locked checkout amounts.
  */
 export async function resolveDodoProductForPrice(params: {
   client: DodoPayments;
@@ -121,8 +219,11 @@ export async function resolveDodoProductForPrice(params: {
 }): Promise<ResolvedDodoProduct> {
   const { client, amountInr, itemSlug } = params;
   const amountPaise = Math.round(amountInr * 100);
+  if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
+    throw new Error(`Invalid checkout amount: ₹${amountInr}`);
+  }
 
-  // 1. Explicit allowlist map in env
+  // 1. Optional explicit env override
   const envMap = parseEnvProductMap();
   if (itemSlug && envMap[itemSlug]) {
     return { productId: envMap[itemSlug], usePayWhatYouWantAmount: false };
@@ -134,48 +235,50 @@ export async function resolveDodoProductForPrice(params: {
     };
   }
 
-  // 2. Inspect products in Dodo account (cached for 60s)
-  const now = Date.now();
-  if (!cachedProducts || now - cachedProducts.fetchedAt > 60_000) {
-    const byExactPaise = new Map<number, string>();
-    let pwywProductId: string | undefined;
+  // 2. Check existing INR products in Dodo account
+  const env = getDodoEnvironment();
+  const byExactPaise = await syncProductsFromDodo(client, env);
+  const existing = byExactPaise.get(amountPaise);
+  if (existing) {
+    return { productId: existing, usePayWhatYouWantAmount: false };
+  }
 
-    for await (const prod of client.products.list()) {
-      const currency = String(prod.currency || "").toUpperCase();
-      if (currency !== "INR") continue;
-      if (prod.is_recurring) continue;
-
-      if (typeof prod.price === "number" && prod.price > 0) {
-        if (!byExactPaise.has(prod.price)) {
-          byExactPaise.set(prod.price, prod.product_id);
-        }
+  // 3. Auto-create a locked fixed-price INR digital product on demand (deduplicated)
+  const inflightKey = `${env}:${amountPaise}`;
+  let pending = inflightCreates.get(inflightKey);
+  if (!pending) {
+    pending = (async () => {
+      const created = await client.products.create({
+        name: `InviteBazar HD Video Invitation (₹${amountInr})`,
+        description:
+          "Full HD 1080p watermark-free customized video invitation with instant download & WhatsApp support.",
+        tax_category: "digital_products",
+        price: {
+          type: "one_time_price",
+          currency: "INR",
+          price: amountPaise,
+          discount: 0,
+          purchasing_power_parity: false,
+          tax_inclusive: true,
+        },
+        metadata: {
+          brand: "InviteBazar",
+          tier_inr: String(amountInr),
+          auto_managed: "true",
+        },
+      });
+      byExactPaise.set(amountPaise, created.product_id);
+      if (cachedProducts && cachedProducts.env === env) {
+        cachedProducts.byExactPaise.set(amountPaise, created.product_id);
       }
-      const pDetail = prod.price_detail as
-        | { pay_what_you_want?: boolean }
-        | undefined;
-      if (pDetail?.pay_what_you_want && !pwywProductId) {
-        pwywProductId = prod.product_id;
-      }
-    }
-
-    cachedProducts = { fetchedAt: now, byExactPaise, pwywProductId };
+      writeDiskProductCache(env, byExactPaise);
+      return created.product_id;
+    })().finally(() => {
+      inflightCreates.delete(inflightKey);
+    });
+    inflightCreates.set(inflightKey, pending);
   }
 
-  const exactMatch = cachedProducts.byExactPaise.get(amountPaise);
-  if (exactMatch) {
-    return { productId: exactMatch, usePayWhatYouWantAmount: false };
-  }
-
-  // 3. Explicit pay-what-you-want default product
-  const defaultProdId =
-    process.env.DODO_DEFAULT_PRODUCT_ID?.trim() || cachedProducts.pwywProductId;
-  if (defaultProdId) {
-    return { productId: defaultProdId, usePayWhatYouWantAmount: true };
-  }
-
-  throw new Error(
-    `No Dodo Payments product found for ₹${amountInr} INR (${getDodoEnvironment()}). ` +
-      `Create products in your Dodo Dashboard or run \`node scripts/setup-dodo-products.mjs --apply\`, ` +
-      `or set DODO_PRODUCT_ID_MAP / DODO_DEFAULT_PRODUCT_ID in your environment variables.`
-  );
+  const productId = await pending;
+  return { productId, usePayWhatYouWantAmount: false };
 }
