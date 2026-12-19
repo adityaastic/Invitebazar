@@ -118,6 +118,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.warn("Failed to hydrate store from localStorage:", e);
     }
+
+    // Sync with verified server HTTP-only session cookie
+    let cancelled = false;
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data.authenticated && data.user) {
+          setUser(data.user);
+          try {
+            localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user));
+          } catch {}
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const showToast = useCallback((message: string, type: ToastMessage["type"] = "success") => {
@@ -166,6 +185,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.removeItem(STORAGE_KEYS.USER);
     } catch {}
+    fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(
+      () => {}
+    );
     showToast("Logged out successfully", "info");
   }, [showToast]);
 
