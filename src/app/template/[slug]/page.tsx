@@ -26,7 +26,16 @@ export default async function TemplatePage({ params, searchParams }: TemplatePag
   }
 
   const relatedTemplates = getRelatedTemplates(template, 8);
-  const keywords = ALL_KEYWORDS.slice(0, 24);
+  const templateKeywords = Array.from(
+    new Set(
+      (template.keywords && template.keywords.length > 0
+        ? template.keywords
+        : ALL_KEYWORDS.slice(0, 12).map((k) => k.name)
+      )
+        .map((k) => k.trim())
+        .filter(Boolean)
+    )
+  );
   const primaryCategoryName = template.category?.[0]?.categoryName || "Wedding";
   const primaryCategorySlug = slugifyCategory(primaryCategoryName) || "wedding";
 
@@ -44,16 +53,16 @@ export default async function TemplatePage({ params, searchParams }: TemplatePag
             Popular <span className="brand-gradient-text">Searches</span>
           </h3>
         </div>
-        <div className="flex overflow-hidden py-1">
-          <div className="animate-marquee gap-3 pr-3">
-            {[...keywords, ...keywords].map((kw, idx) => (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 py-1">
+            {templateKeywords.map((kw, idx) => (
               <Link
-                key={`tpl-kw-${kw._id}-${idx}`}
-                href={`/category/all?search=${encodeURIComponent(kw.name)}`}
+                key={`tpl-kw-${idx}-${kw}`}
+                href={`/category/all?search=${encodeURIComponent(kw)}`}
                 className="inline-flex items-center px-4 py-2 rounded-full bg-[#f5f5f5] border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 hover:border-[#ff5e62] hover:text-[#ff5e62] transition-all whitespace-nowrap"
               >
                 <span className="text-[#ff5e62] font-bold mr-1">#</span>
-                {kw.name}
+                {kw}
               </Link>
             ))}
           </div>

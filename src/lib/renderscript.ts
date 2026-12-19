@@ -22,6 +22,23 @@ export interface GradientStop {
   color: string;
 }
 
+export interface CompositionTransform {
+  startTime: number;
+  endTime: number;
+  width: number;
+  height: number;
+  xAnchor: number;
+  yAnchor: number;
+  baseX: number;
+  baseY: number;
+  baseScaleX: number;
+  baseScaleY: number;
+  xKeyframes: KeyframeStop[];
+  yKeyframes: KeyframeStop[];
+  scaleXKeyframes: KeyframeStop[];
+  scaleYKeyframes: KeyframeStop[];
+}
+
 export interface RenderElement {
   id: string;
   name: string;
@@ -31,6 +48,7 @@ export interface RenderElement {
   track: number;
   startTime: number;
   endTime: number;
+  ancestorTransforms: CompositionTransform[];
   // Static + keyframed geometry in source canvas coordinates (e.g. 1080x1920)
   parentLeft: number;
   parentTop: number;
@@ -131,7 +149,12 @@ function parseDim(val: unknown, total: number, fallback: number): number {
   return fallback;
 }
 
-function parseDimKeyframes(val: unknown, total: number, fallback: number): {
+function parseDimKeyframes(
+  val: unknown,
+  total: number,
+  fallback: number,
+  elDuration = 10
+): {
   base: number;
   keyframes: KeyframeStop[];
 } {
@@ -140,7 +163,12 @@ function parseDimKeyframes(val: unknown, total: number, fallback: number): {
     for (const item of val) {
       if (item && typeof item === "object") {
         const obj = item as Record<string, unknown>;
-        const t = typeof obj.time === "number" ? obj.time : 0;
+        const t =
+          obj.time === "end"
+            ? elDuration
+            : typeof obj.time === "number"
+              ? obj.time
+              : 0;
         stops.push({
           time: t,
           value: parseDim(obj.value, total, fallback),
@@ -191,7 +219,10 @@ function parseScaleValue(val: unknown): number {
   return 1;
 }
 
-function parseScaleKeyframes(val: unknown): {
+function parseScaleKeyframes(
+  val: unknown,
+  elDuration = 10
+): {
   base: number;
   keyframes: KeyframeStop[];
 } {
@@ -200,7 +231,12 @@ function parseScaleKeyframes(val: unknown): {
     for (const item of val) {
       if (item && typeof item === "object") {
         const obj = item as Record<string, unknown>;
-        const t = typeof obj.time === "number" ? obj.time : 0;
+        const t =
+          obj.time === "end"
+            ? elDuration
+            : typeof obj.time === "number"
+              ? obj.time
+              : 0;
         stops.push({
           time: t,
           value: parseScaleValue(obj.value),
@@ -342,8 +378,8 @@ export function parseRenderScript(
   const height = typeof src.height === "number" ? src.height : 1920;
   const fps = typeof src.frame_rate === "number" ? src.frame_rate : 30;
 
-  let rootScaleX: KeyframeStop[] = [];
-  let rootScaleY: KeyframeStop[] = [];
+  const rootScaleX: KeyframeStop[] = [];
+  const rootScaleY: KeyframeStop[] = [];
   let maxTime = fallbackDuration;
   const elements: RenderElement[] = [];
   const fontSet = new Set<string>();
@@ -357,7 +393,8 @@ export function parseRenderScript(
     parentH: number,
     parentStart: number,
     parentEnd: number,
-    depth: number
+    depth: number,
+    ancestors: CompositionTransform[]
   ) {
     for (const el of els) {
       const tp = String(el.type || "");
@@ -367,15 +404,18 @@ export function parseRenderScript(
       const hasDur = typeof el.duration === "number" && el.duration > 0;
       const rawEnd = hasDur ? startTime + Number(el.duration) : parentEnd;
       const endTime = Number.isFinite(parentEnd) ? Math.min(parentEnd, rawEnd) : rawEnd;
+      const elDuration = Number.isFinite(endTime)
+        ? Math.max(0.1, endTime - startTime)
+        : fallbackDuration;
 
       if (Number.isFinite(endTime) && endTime > maxTime) {
         maxTime = endTime;
       }
 
-      const sxParsed = parseScaleKeyframes(el.x_scale);
-      const syParsed = parseScaleKeyframes(el.y_scale);
-      const xParsed = parseDimKeyframes(el.x, parentW, parentW * 0.5);
-      const yParsed = parseDimKeyframes(el.y, parentH, parentH * 0.5);
+      const sxParsed = parseScaleKeyframes(el.x_scale, elDuration);
+      const syParsed = parseScaleKeyframes(el.y_scale, elDuration);
+      const xParsed = parseDimKeyframes(el.x, parentW, parentW * 0.5, elDuration);
+      const yParsed = parseDimKeyframes(el.y, parentH, parentH * 0.5, elDuration);
 
       const rawW = parseDim(el.width, parentW, tp === "image" ? parentW * 0.4 : parentW);
       const rawH = parseDim(el.height, parentH, tp === "image" ? parentH * 0.25 : parentH * 0.08);
@@ -392,25 +432,65 @@ export function parseRenderScript(
       const boxTop = parentTop + yParsed.base - yAnchor * initH;
 
       if (tp === "composition") {
-        if (depth === 0) {
-          if (sxParsed.keyframes.length) rootScaleX = sxParsed.keyframes;
-          if (syParsed.keyframes.length) rootScaleY = syParsed.keyframes;
-          for (const stop of [...sxParsed.keyframes, ...syParsed.keyframes]) {
-            if (stop.time > maxTime) maxTime = stop.time;
-          }
-        }
         const compW = el.width != null ? parseDim(el.width, parentW, parentW) : parentW;
         const compH = el.height != null ? parseDim(el.height, parentH, parentH) : parentH;
-        const compLeft =
+        const hasAnimatedTransform =
+          xParsed.keyframes.length > 0 ||
+          yParsed.keyframes.length > 0 ||
+          sxParsed.keyframes.length > 0 ||
+          syParsed.keyframes.length > 0 ||
+          sxParsed.base !== 1 ||
+          syParsed.base !== 1;
+
+        let nextAncestors = ancestors;
+        let childParentLeft =
           el.x != null ? parentLeft + xParsed.base - xAnchor * compW : parentLeft;
-        const compTop =
+        let childParentTop =
           el.y != null ? parentTop + yParsed.base - yAnchor * compH : parentTop;
+
+        if (hasAnimatedTransform) {
+          nextAncestors = [
+            ...ancestors,
+            {
+              startTime,
+              endTime: Number.isFinite(endTime) ? endTime : maxTime,
+              width: compW,
+              height: compH,
+              xAnchor,
+              yAnchor,
+              baseX: parentLeft + (el.x != null ? xParsed.base : xAnchor * compW),
+              baseY: parentTop + (el.y != null ? yParsed.base : yAnchor * compH),
+              baseScaleX: sxParsed.base,
+              baseScaleY: syParsed.base,
+              xKeyframes: xParsed.keyframes.map((k) => ({
+                ...k,
+                value: parentLeft + k.value,
+              })),
+              yKeyframes: yParsed.keyframes.map((k) => ({
+                ...k,
+                value: parentTop + k.value,
+              })),
+              scaleXKeyframes: sxParsed.keyframes,
+              scaleYKeyframes: syParsed.keyframes,
+            },
+          ];
+          childParentLeft = 0;
+          childParentTop = 0;
+        }
 
         const children = Array.isArray(el.elements)
           ? (el.elements as Record<string, unknown>[])
           : [];
 
-        if (typeof el.time === "number" && children.some((c) => Boolean(c.dynamic))) {
+        const hasDynamicDescendant = (nodes: Record<string, unknown>[]): boolean =>
+          nodes.some(
+            (n) =>
+              Boolean(n.dynamic) ||
+              (Array.isArray(n.elements) &&
+                hasDynamicDescendant(n.elements as Record<string, unknown>[]))
+          );
+
+        if (typeof el.time === "number" && hasDynamicDescendant(children)) {
           const sceneEnd = Number.isFinite(endTime) ? endTime : startTime + 6;
           const sceneKey = `${startTime.toFixed(2)}_${sceneEnd.toFixed(2)}`;
           if (!sceneMap.has(sceneKey)) {
@@ -421,13 +501,23 @@ export function parseRenderScript(
               endTime: sceneEnd,
               previewTime: Math.min(
                 sceneEnd - 0.5,
-                startTime + Math.min(3.5, (sceneEnd - startTime) * 0.4)
+                startTime + Math.min(6.8, (sceneEnd - startTime) * 0.58)
               ),
             });
           }
         }
 
-        walk(children, compLeft, compTop, compW, compH, startTime, endTime, depth + 1);
+        walk(
+          children,
+          childParentLeft,
+          childParentTop,
+          compW,
+          compH,
+          startTime,
+          endTime,
+          depth + 1,
+          nextAncestors
+        );
         continue;
       }
 
@@ -458,6 +548,7 @@ export function parseRenderScript(
           track: typeof el.track === "number" ? el.track : 10,
           startTime,
           endTime: Number.isFinite(endTime) ? endTime : maxTime,
+          ancestorTransforms: ancestors,
           parentLeft,
           parentTop,
           baseX: xParsed.base,
@@ -513,6 +604,7 @@ export function parseRenderScript(
           track: typeof el.track === "number" ? el.track : 5,
           startTime,
           endTime: Number.isFinite(endTime) ? endTime : maxTime,
+          ancestorTransforms: ancestors,
           parentLeft,
           parentTop,
           baseX: xParsed.base,
@@ -555,7 +647,7 @@ export function parseRenderScript(
   const rootEls = Array.isArray(src.elements)
     ? (src.elements as Record<string, unknown>[])
     : [];
-  walk(rootEls, 0, 0, width, height, 0, Number.POSITIVE_INFINITY, 0);
+  walk(rootEls, 0, 0, width, height, 0, Number.POSITIVE_INFINITY, 0, []);
 
   for (const el of elements) {
     if (!Number.isFinite(el.endTime) || el.endTime > maxTime) {
@@ -669,7 +761,7 @@ function fitFontSize(
       const w = ctx.measureText(ln).width + Math.max(0, ln.length - 1) * lsPx;
       if (w > widest) widest = w;
     }
-    if (totalH <= boxHeight * 1.06 && widest <= boxWidth * 1.02) {
+    if (totalH <= boxHeight * 0.94 && widest <= boxWidth * 1.0) {
       best = mid;
       bestLines = wrapped;
       lo = mid + 0.5;
@@ -803,6 +895,20 @@ export function renderScriptFrameToCanvas(
     const combinedAlpha = el.opacity * Math.min(enterP, exitP);
     if (combinedAlpha <= 0.005) continue;
 
+    ctx.save();
+    if (el.ancestorTransforms && el.ancestorTransforms.length > 0) {
+      for (const tr of el.ancestorTransforms) {
+        const compLocalT = t - tr.startTime;
+        const tx = sampleKeyframes(tr.xKeyframes, compLocalT, tr.baseX);
+        const ty = sampleKeyframes(tr.yKeyframes, compLocalT, tr.baseY);
+        const sx = sampleKeyframes(tr.scaleXKeyframes, compLocalT, tr.baseScaleX);
+        const sy = sampleKeyframes(tr.scaleYKeyframes, compLocalT, tr.baseScaleY);
+        ctx.translate(tx, ty);
+        ctx.scale(sx, sy);
+        ctx.translate(-tr.xAnchor * tr.width, -tr.yAnchor * tr.height);
+      }
+    }
+
     const { boxLeft, boxTop, boxWidth, boxHeight } = resolveElementBoxAtTime(el, t);
 
     if (el.type === "image") {
@@ -861,6 +967,7 @@ export function renderScriptFrameToCanvas(
           el.colorOverlay ? combinedAlpha : combinedAlpha * 0.55
         );
       }
+      ctx.restore();
       continue;
     }
 
@@ -871,7 +978,10 @@ export function renderScriptFrameToCanvas(
           : el.text
         : el.text;
       const text = applyTransform(String(rawText || ""), el.textTransform).trim();
-      if (!text) continue;
+      if (!text) {
+        ctx.restore();
+        continue;
+      }
 
       const ov = styleOverrides[el.fieldId] || {};
       const fontFamily = ov.fontFamily || el.fontFamily || "Cinzel";
@@ -1081,5 +1191,6 @@ export function renderScriptFrameToCanvas(
 
       ctx.restore();
     }
+    ctx.restore();
   }
 }

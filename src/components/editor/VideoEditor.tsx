@@ -1059,13 +1059,19 @@ export default function VideoEditor({
                                   (e) => e.fieldId === field.id
                                 );
                                 if (matchedEl) {
+                                  const enterAnim = matchedEl.animations.find(
+                                    (a) => !a.reversed && a.time !== "end"
+                                  );
+                                  const enterFinishOffset =
+                                    enterAnim && typeof enterAnim.time === "number"
+                                      ? enterAnim.time + enterAnim.duration + 0.25
+                                      : Math.min(
+                                          1.8,
+                                          (matchedEl.endTime - matchedEl.startTime) * 0.45
+                                        );
                                   const previewT = Math.min(
                                     matchedEl.endTime - 0.35,
-                                    matchedEl.startTime +
-                                      Math.min(
-                                        1.8,
-                                        (matchedEl.endTime - matchedEl.startTime) * 0.45
-                                      )
+                                    matchedEl.startTime + enterFinishOffset
                                   );
                                   setSeekRequest({
                                     time: Math.max(0, previewT),
@@ -1073,7 +1079,7 @@ export default function VideoEditor({
                                   });
                                 }
                               }}
-                              rows={val.includes("\n") ? 2 : 1}
+                              rows={Math.min(5, Math.max(1, val.split("\n").length))}
                               autoComplete="off"
                               className="w-full rounded-lg xs:rounded-xl sm:rounded-2xl border border-border/60 bg-white px-3 lg:px-4 py-2 text-base lg:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--brand-end)] transition-colors resize-none"
                             />

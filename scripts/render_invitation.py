@@ -238,12 +238,13 @@ class FontResolver:
         return self._font_objs[k]
 
 
-def parse_dim_keyframes(val, total: float, fallback: float) -> tuple[float, list[tuple[float, float]]]:
+def parse_dim_keyframes(val, total: float, fallback: float, el_duration: float = 10.0) -> tuple[float, list[tuple[float, float]]]:
     if isinstance(val, list):
         stops = []
         for item in val:
             if isinstance(item, dict):
-                t = float(item.get("time", 0.0))
+                raw_t = item.get("time", 0.0)
+                t = float(el_duration) if raw_t == "end" else float(raw_t)
                 v = parse_dim(item.get("value"), total, fallback)
                 stops.append((t, v))
         stops.sort(key=lambda x: x[0])
@@ -251,12 +252,13 @@ def parse_dim_keyframes(val, total: float, fallback: float) -> tuple[float, list
     return (parse_dim(val, total, fallback), [])
 
 
-def parse_scale_keyframes(val) -> tuple[float, list[tuple[float, float]]]:
+def parse_scale_keyframes(val, el_duration: float = 10.0) -> tuple[float, list[tuple[float, float]]]:
     if isinstance(val, list):
         stops = []
         for item in val:
             if isinstance(item, dict):
-                t = float(item.get("time", 0.0))
+                raw_t = item.get("time", 0.0)
+                t = float(el_duration) if raw_t == "end" else float(raw_t)
                 v = parse_scale(item.get("value", 1.0))
                 stops.append((t, v))
         stops.sort(key=lambda x: x[0])
@@ -303,8 +305,7 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
     root_scale_y = []
     elements = []
 
-    def walk(els, p_left, p_top, p_w, p_h, p_start, p_end, depth):
-        nonlocal root_scale_x, root_scale_y
+    def walk(els, p_left, p_top, p_w, p_h, p_start, p_end, depth, ancestors):
         for el in els:
             tp = str(el.get("type") or "")
             name = str(el.get("name") or el.get("id") or "Element")
@@ -313,11 +314,12 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
             has_dur = isinstance(el.get("duration"), (int, float)) and el["duration"] > 0
             raw_end = start_t + float(el["duration"]) if has_dur else p_end
             end_t = min(p_end, raw_end)
+            el_dur = max(0.1, end_t - start_t) if math.isfinite(end_t) else max(1.0, video_duration)
 
-            sx_base, sx_kf = parse_scale_keyframes(el.get("x_scale", 1.0))
-            sy_base, sy_kf = parse_scale_keyframes(el.get("y_scale", 1.0))
-            x_base, x_kf = parse_dim_keyframes(el.get("x"), p_w, p_w * 0.5)
-            y_base, y_kf = parse_dim_keyframes(el.get("y"), p_h, p_h * 0.5)
+            sx_base, sx_kf = parse_scale_keyframes(el.get("x_scale", 1.0), el_dur)
+            sy_base, sy_kf = parse_scale_keyframes(el.get("y_scale", 1.0), el_dur)
+            x_base, x_kf = parse_dim_keyframes(el.get("x"), p_w, p_w * 0.5, el_dur)
+            y_base, y_kf = parse_dim_keyframes(el.get("y"), p_h, p_h * 0.5, el_dur)
 
             raw_w = parse_dim(el.get("width"), p_w, p_w * (0.4 if tp == "image" else 1.0))
             raw_h = parse_dim(el.get("height"), p_h, p_h * (0.25 if tp == "image" else 0.08))
@@ -332,17 +334,32 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
             btop = p_top + y_base - ya * bh
 
             if tp == "composition":
-                if depth == 0:
-                    if sx_kf:
-                        root_scale_x = sx_kf
-                    if sy_kf:
-                        root_scale_y = sy_kf
                 comp_w = parse_dim(el.get("width"), p_w, p_w) if el.get("width") is not None else p_w
                 comp_h = parse_dim(el.get("height"), p_h, p_h) if el.get("height") is not None else p_h
-                comp_l = p_left + x_base - xa * comp_w if el.get("x") is not None else p_left
-                comp_t = p_top + y_base - ya * comp_h if el.get("y") is not None else p_top
+                has_anim_tr = bool(x_kf or y_kf or sx_kf or sy_kf or sx_base != 1.0 or sy_base != 1.0)
+                if has_anim_tr:
+                    next_anc = list(ancestors) + [{
+                        "startTime": start_t,
+                        "width": comp_w,
+                        "height": comp_h,
+                        "xAnchor": xa,
+                        "yAnchor": ya,
+                        "baseX": p_left + (x_base if el.get("x") is not None else xa * comp_w),
+                        "baseY": p_top + (y_base if el.get("y") is not None else ya * comp_h),
+                        "baseScaleX": sx_base,
+                        "baseScaleY": sy_base,
+                        "xKeyframes": [(kt, p_left + kv) for kt, kv in x_kf],
+                        "yKeyframes": [(kt, p_top + kv) for kt, kv in y_kf],
+                        "scaleXKeyframes": sx_kf,
+                        "scaleYKeyframes": sy_kf,
+                    }]
+                    comp_l, comp_t = 0.0, 0.0
+                else:
+                    next_anc = ancestors
+                    comp_l = p_left + x_base - xa * comp_w if el.get("x") is not None else p_left
+                    comp_t = p_top + y_base - ya * comp_h if el.get("y") is not None else p_top
                 children = el.get("elements") if isinstance(el.get("elements"), list) else []
-                walk(children, comp_l, comp_t, comp_w, comp_h, start_t, end_t, depth + 1)
+                walk(children, comp_l, comp_t, comp_w, comp_h, start_t, end_t, depth + 1, next_anc)
                 continue
 
             if tp in ("text", "image"):
@@ -397,6 +414,7 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
                     "track": int(el.get("track") or (10 if tp == "text" else 5)),
                     "startTime": start_t,
                     "endTime": min(end_t, video_duration + 0.5),
+                    "ancestorTransforms": ancestors,
                     "boxLeft": bleft,
                     "boxTop": btop,
                     "boxWidth": bw,
@@ -438,7 +456,7 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
                 })
 
     root_els = src.get("elements") if isinstance(src.get("elements"), list) else []
-    walk(root_els, 0.0, 0.0, cw, ch, 0.0, video_duration + 0.5, 0)
+    walk(root_els, 0.0, 0.0, cw, ch, 0.0, video_duration + 0.5, 0, [])
     elements.sort(key=lambda e: e["track"])
 
     return {
@@ -747,15 +765,37 @@ def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: flo
     pad = int(sprite.get("pad", 0))
     local_t = t - el["startTime"]
 
-    # Dynamic keyframed scale & position (e.g. IM233 couple names gliding up on Slide 2!)
+    # Dynamic keyframed scale & position + ancestor composition transforms
     kf_sx = sample_keyframes(el.get("scaleXKeyframes") or [], local_t, 1.0, eased=True)
     kf_sy = sample_keyframes(el.get("scaleYKeyframes") or [], local_t, 1.0, eased=True)
-    if abs(kf_sx - 1.0) > 0.005 or abs(kf_sy - 1.0) > 0.005:
-        nh = max(2, int(round(rgba.shape[0] * kf_sy)))
-        nw = max(2, int(round(rgba.shape[1] * kf_sx)))
+
+    cur_x = sample_keyframes(el.get("xKeyframes") or [], local_t, el["baseX"], eased=True)
+    cur_y = sample_keyframes(el.get("yKeyframes") or [], local_t, el["baseY"], eased=True)
+    cur_bw = el["baseWidth"] * kf_sx
+    cur_bh = el["baseHeight"] * kf_sy
+    bleft = el["parentLeft"] + cur_x - el["xAnchor"] * cur_bw
+    btop = el["parentTop"] + cur_y - el["yAnchor"] * cur_bh
+
+    total_sx = kf_sx
+    total_sy = kf_sy
+    ancestors = el.get("ancestorTransforms") or []
+    for tr in reversed(ancestors):
+        ct = t - tr["startTime"]
+        tx = sample_keyframes(tr["xKeyframes"], ct, tr["baseX"], eased=True)
+        ty = sample_keyframes(tr["yKeyframes"], ct, tr["baseY"], eased=True)
+        csx = sample_keyframes(tr["scaleXKeyframes"], ct, tr["baseScaleX"], eased=True)
+        csy = sample_keyframes(tr["scaleYKeyframes"], ct, tr["baseScaleY"], eased=True)
+        bleft = tx + (bleft - tr["xAnchor"] * tr["width"]) * csx
+        btop = ty + (btop - tr["yAnchor"] * tr["height"]) * csy
+        total_sx *= csx
+        total_sy *= csy
+
+    if abs(total_sx - 1.0) > 0.005 or abs(total_sy - 1.0) > 0.005:
+        nh = max(2, int(round(rgba.shape[0] * total_sy)))
+        nw = max(2, int(round(rgba.shape[1] * total_sx)))
         rgba = cv2.resize(rgba, (nw, nh), interpolation=cv2.INTER_AREA)
-        pad_x = int(round(pad * kf_sx))
-        pad_y = int(round(pad * kf_sy))
+        pad_x = int(round(pad * total_sx))
+        pad_y = int(round(pad * total_sy))
     else:
         pad_x = pad
         pad_y = pad
@@ -767,15 +807,9 @@ def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: flo
     if active_type in ("text-fly", "text-slide", "slide") and p < 0.999:
         dy = int(round((1.0 - p) * 26.0 * (fh / 1920.0)))
 
-    if el.get("xKeyframes") or el.get("yKeyframes") or el.get("scaleXKeyframes") or el.get("scaleYKeyframes"):
-        cur_x = sample_keyframes(el.get("xKeyframes") or [], local_t, el["baseX"], eased=True)
-        cur_y = sample_keyframes(el.get("yKeyframes") or [], local_t, el["baseY"], eased=True)
-        cur_bw = el["baseWidth"] * kf_sx
-        cur_bh = el["baseHeight"] * kf_sy
-        bleft = (el["parentLeft"] + cur_x - el["xAnchor"] * cur_bw) * scale_x
-        btop = (el["parentTop"] + cur_y - el["yAnchor"] * cur_bh) * scale_y
-        x0 = int(round(bleft)) - pad_x
-        y0 = int(round(btop)) - pad_y + dy
+    if ancestors or el.get("xKeyframes") or el.get("yKeyframes") or el.get("scaleXKeyframes") or el.get("scaleYKeyframes"):
+        x0 = int(round(bleft * scale_x)) - pad_x
+        y0 = int(round(btop * scale_y)) - pad_y + dy
     else:
         x0 = sprite["x"]
         y0 = sprite["y"] + dy
