@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Volume2, VolumeX, Flame } from "lucide-react";
+import { Volume2, VolumeX, Play } from "lucide-react";
 import { TemplateItem } from "@/lib/constants";
 import { useAppStore } from "@/lib/store";
 
@@ -26,7 +26,7 @@ export default function TemplateCard({ template }: TemplateCardProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingVideo, setIsLoadingVideo] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [playbackSpeed, setPlaybackSpeed] = useState<1 | 2>(1);
 
   const cardId = template._id || template.creatomateTemplateId;
@@ -47,6 +47,11 @@ export default function TemplateCard({ template }: TemplateCardProps) {
   const discountPct = Math.round(
     ((originalPrice - effectivePrice) / originalPrice) * 100
   );
+
+  const subtitle =
+    template.description?.trim() ||
+    template.category?.[0]?.categoryName ||
+    "";
 
   useEffect(() => {
     if (currentlyPlayingVideoId !== cardId && isPlaying) {
@@ -106,7 +111,6 @@ export default function TemplateCard({ template }: TemplateCardProps) {
   };
 
   const handleCardVideoClick = (e: React.MouseEvent) => {
-    // On mobile/touch devices, tapping the thumbnail toggles video preview
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       e.preventDefault();
       if (isPlaying) {
@@ -122,19 +126,19 @@ export default function TemplateCard({ template }: TemplateCardProps) {
       href={href}
       onMouseEnter={startPreview}
       onMouseLeave={stopPreview}
-      className="group relative rounded-lg sm:rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 border block flex flex-col h-full cursor-pointer w-full bg-[var(--card)] border-[var(--border)]"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[var(--border)]/60 bg-[var(--card)] shadow-sm transition-shadow duration-300 hover:shadow-lg cursor-pointer"
       style={{ WebkitTapHighlightColor: "transparent" }}
     >
       {/* 9:16 Video / Thumbnail Container */}
       <div
         onClick={handleCardVideoClick}
-        className="relative w-full aspect-[9/16] bg-gray-100 overflow-hidden"
+        className="relative aspect-[9/16] w-full overflow-hidden bg-black"
       >
         <img
           src={template.thumbnailUrl}
           alt={template.title}
           loading="lazy"
-          className={`w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
             isPlaying && !isLoadingVideo ? "opacity-0" : "opacity-100"
           }`}
         />
@@ -149,112 +153,103 @@ export default function TemplateCard({ template }: TemplateCardProps) {
             muted={isMuted}
             onPlaying={() => setIsLoadingVideo(false)}
             onWaiting={() => setIsLoadingVideo(true)}
-            className="w-full h-full object-cover absolute inset-0 z-[5]"
+            className="absolute inset-0 z-[5] h-full w-full object-contain transition-opacity duration-300"
           />
         )}
 
         {/* Loading Spinner */}
         {isLoadingVideo && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[2px] z-20 pointer-events-none">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" />
           </div>
         )}
 
-        {/* Duration Badge (top-left) */}
-        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 bg-black/50 text-white text-[10px] sm:text-xs font-medium px-1.5 py-0.5 sm:px-2 sm:py-1 rounded backdrop-blur-sm z-10 pointer-events-none">
-          {formatDuration(template.duration)}
-        </div>
+        {/* Mobile Center Play Overlay */}
+        {!isPlaying && template.s3VideoUrl && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center lg:hidden">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-[1px]">
+              <Play className="h-5 w-5 fill-current ml-0.5" />
+            </span>
+          </div>
+        )}
+
+        {/* Duration Pill (top-left, hidden when playing) */}
+        {!isPlaying && (
+          <div className="pointer-events-none absolute left-2 top-2 z-20 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
+            {formatDuration(template.duration)}
+          </div>
+        )}
 
         {/* Bestseller Badge (bottom-left) */}
         {template.isBestSeller && (
-          <div className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 inline-flex items-center gap-0.5 sm:gap-1 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white text-[9px] sm:text-[11px] font-bold uppercase tracking-wide px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-full shadow-md z-10 pointer-events-none">
-            <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-current shrink-0" />
-            <span>Bestseller</span>
+          <div className="pointer-events-none absolute bottom-2 left-2 z-20 rounded-md bg-[var(--brand-end)] px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-white shadow-sm">
+            Bestseller
           </div>
         )}
 
-        {/* Mute & 2X Speed Controls when playing */}
+        {/* Hover / Playing Controls: Mute (top-left) & 2X Speed (top-right) */}
         {isPlaying && (
           <>
             <button
               type="button"
               onClick={toggleMute}
               aria-label={isMuted ? "Unmute video" : "Mute video"}
-              className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 bg-black/50 hover:bg-black/70 text-white p-1.5 sm:p-2 rounded-full backdrop-blur-sm transition-all duration-200 z-30 flex items-center justify-center cursor-pointer"
+              className="absolute left-2 top-2 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 cursor-pointer"
             >
               {isMuted ? (
-                <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <VolumeX className="h-4 w-4" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <Volume2 className="h-4 w-4" />
               )}
             </button>
             <button
               type="button"
               onClick={toggleSpeed}
-              aria-label={playbackSpeed === 2 ? "Normal speed (1x)" : "Double speed (2x)"}
-              className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 bg-black/50 hover:bg-black/70 text-white px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full backdrop-blur-sm transition-all duration-200 z-30 flex items-center justify-center text-[10px] sm:text-xs font-semibold cursor-pointer"
+              aria-label={
+                playbackSpeed === 2 ? "Normal speed (1x)" : "Double speed (2x)"
+              }
+              className={`absolute right-2 top-2 z-30 flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold tabular-nums transition-colors cursor-pointer ${
+                playbackSpeed === 2
+                  ? "bg-[var(--brand-end)] text-white"
+                  : "bg-black/45 text-white/80 hover:bg-black/65 hover:text-white"
+              }`}
             >
-              {playbackSpeed === 2 ? "2X" : "1X"}
+              2X
             </button>
           </>
         )}
       </div>
 
-      {/* Card Body */}
-      <div className="p-2.5 sm:p-3 md:p-4 flex flex-col flex-grow">
-        <div className="min-h-[2.75rem] sm:min-h-[3.25rem] md:min-h-[3.5rem] mb-1">
-          <h3
-            className="text-xs sm:text-sm md:text-base font-semibold line-clamp-1 leading-snug"
-            style={{
-              fontFamily: "var(--font-header)",
-              color: "var(--foreground)",
-            }}
-          >
-            {template.title}
-          </h3>
-          {template.description ? (
-            <p
-              className="text-[11px] sm:text-xs line-clamp-1 mt-0.5 leading-snug"
-              style={{
-                color: "var(--muted-foreground)",
-                fontFamily: "var(--font-body)",
-              }}
-            >
-              {template.description}
-            </p>
-          ) : null}
-        </div>
+      {/* Card Content Body */}
+      <div className="flex flex-1 flex-col gap-0.5 p-2">
+        <h3
+          className="h-[17px] cursor-pointer truncate text-[12.5px] font-semibold leading-[17px] text-[var(--foreground)]"
+          style={{ fontFamily: "var(--font-header)" }}
+          title={template.title}
+        >
+          {template.title}
+        </h3>
+        <p
+          className="h-[13px] truncate text-[10px] leading-[13px] text-[var(--muted-foreground)]"
+          style={{ fontFamily: "var(--font-body)" }}
+        >
+          {subtitle}
+        </p>
 
         {/* Price Row */}
-        <div className="mb-1.5 flex items-baseline gap-1.5 flex-wrap">
-          <p
-            className="text-sm sm:text-base font-bold"
-            style={{
-              color: "var(--brand-end)",
-              fontFamily: "var(--font-header)",
-            }}
+        <div className="mt-auto flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 pt-1">
+          <span
+            className="text-[13.5px] font-bold text-[var(--foreground)]"
+            style={{ fontFamily: "var(--font-body)" }}
           >
             ₹{effectivePrice.toLocaleString("en-IN")}
-          </p>
+          </span>
           {originalPrice > effectivePrice && (
             <>
-              <span
-                className="text-[11px] sm:text-xs line-through"
-                style={{
-                  color: "var(--muted-foreground)",
-                  fontFamily: "var(--font-header)",
-                }}
-              >
+              <span className="text-[10px] text-[var(--muted-foreground)] line-through">
                 ₹{originalPrice.toLocaleString("en-IN")}
               </span>
-              <span
-                className="text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded"
-                style={{
-                  backgroundColor: "rgba(34, 197, 94, 0.12)",
-                  color: "rgb(22, 163, 74)",
-                  fontFamily: "var(--font-body)",
-                }}
-              >
+              <span className="text-[10px] font-semibold text-[var(--accent)]">
                 {discountPct}% OFF
               </span>
             </>
@@ -262,18 +257,9 @@ export default function TemplateCard({ template }: TemplateCardProps) {
         </div>
 
         {/* Customize Now CTA */}
-        <div className="mt-auto">
-          <div
-            className="w-full text-center px-2.5 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-white text-[10px] sm:text-xs font-semibold hover:opacity-90 transition-opacity"
-            style={{
-              background:
-                "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
-              fontFamily: "var(--font-header)",
-            }}
-          >
-            Customize Now
-          </div>
-        </div>
+        <span className="mt-1.5 inline-flex w-full items-center justify-center rounded-md bg-gradient-to-r from-[var(--brand-start)] to-[var(--brand-end)] px-2 py-[7px] text-[11px] font-semibold text-white shadow-sm transition-transform duration-200 group-hover:scale-[1.02]">
+          Customize Now
+        </span>
       </div>
     </Link>
   );

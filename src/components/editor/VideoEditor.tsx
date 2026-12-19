@@ -6,9 +6,6 @@ import {
   Check,
   ArrowLeft,
   Instagram,
-  Play,
-  Pause,
-  RotateCcw,
   TriangleAlert,
   Music,
   User,
@@ -27,6 +24,9 @@ import {
   Bold,
   Italic,
   Trash2,
+  Download,
+  Loader2,
+  Film,
 } from "lucide-react";
 import {
   INSTAGRAM_GRADIENT_STOPS,
@@ -42,11 +42,15 @@ import {
 } from "@/lib/template-fields";
 import { useAppStore } from "@/lib/store";
 import ImageCropperModal from "./ImageCropperModal";
+import CanvasVideoPlayer from "./CanvasVideoPlayer";
 import {
   FieldStyleOverride,
   downloadInvitationPNG,
-  downloadInvitationVideoWebM,
 } from "./exportRenderer";
+import {
+  ParsedRenderScript,
+  parseRenderScript,
+} from "@/lib/renderscript";
 
 interface VideoEditorProps {
   template: TemplateItem;
@@ -54,20 +58,17 @@ interface VideoEditorProps {
 }
 
 const FONT_OPTIONS = [
+  "Cinzel",
+  "Playfair Display",
+  "Cormorant Garamond",
+  "Great Vibes",
+  "Carattere",
+  "Fanwood Text",
+  "Laila",
   "Space Grotesk",
   "Plus Jakarta Sans",
   "Georgia",
-  "Times New Roman",
-  "Trebuchet MS",
-  "Palatino Linotype",
-  "Verdana",
 ];
-
-function formatSeconds(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
 
 export default function VideoEditor({
   template,
@@ -84,12 +85,17 @@ export default function VideoEditor({
     showToast,
   } = useAppStore();
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(Number(template.duration) || 20);
-  const [showLiveOverlay, setShowLiveOverlay] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [activeSceneIdx, setActiveSceneIdx] = useState<number>(0);
+  const [renderScript, setRenderScript] = useState<ParsedRenderScript | null>(null);
+  const [seekRequest, setSeekRequest] = useState<{ time: number; seq: number } | null>(null);
+  const [isRenderingMp4, setIsRenderingMp4] = useState(false);
+  const [renderedMp4Info, setRenderedMp4Info] = useState<{
+    filename: string;
+    downloadUrl: string;
+    sizeMb: string;
+  } | null>(null);
 
   // Fields & Customization History (Undo/Redo)
   const [fields, setFields] = useState<EditableField[]>([]);
@@ -159,23 +165,35 @@ export default function VideoEditor({
     [effectivePrice, couponValid, couponDiscount]
   );
 
-  // Load source.json from CloudFront or fallback
+  // Load source.json from our local caching API (downloads & caches automatically)
   useEffect(() => {
     let cancelled = false;
     async function loadTemplateFields() {
       setLoadingSource(true);
       let rawSource: Record<string, unknown> | null = null;
-      const jsonUrl =
+      const localApiUrl = `/api/templates/${encodeURIComponent(template._id)}/source`;
+      const fallbackUrl =
         template.s3JsonUrl ||
         `https://d3u6p79xhaw6jk.cloudfront.net/templates/${template._id}/source.json`;
 
       try {
-        const res = await fetch(jsonUrl);
+        const res = await fetch(localApiUrl);
         if (res.ok) {
           rawSource = await res.json();
         }
       } catch {
-        // Fallback below
+        // Try CDN fallback below
+      }
+
+      if (!rawSource) {
+        try {
+          const res = await fetch(fallbackUrl);
+          if (res.ok) {
+            rawSource = await res.json();
+          }
+        } catch {
+          // Fallback below
+        }
       }
 
       if (!rawSource) {
@@ -183,6 +201,12 @@ export default function VideoEditor({
       }
 
       if (cancelled) return;
+
+      const parsedScript = parseRenderScript(
+        rawSource,
+        Number(template.duration) || 20
+      );
+      setRenderScript(parsedScript);
 
       const rootElements =
         ((rawSource.source as Record<string, unknown>)?.elements as Record<
@@ -311,11 +335,23 @@ export default function VideoEditor({
       return next;
     });
 
-    // Switch live preview to the scene containing this field
+    // Jump the internal video player directly to this element's active scene window
     const targetField = fields.find((f) => f.id === fieldId);
     if (targetField && typeof targetField.sceneIndex === "number") {
       setActiveSceneIdx(targetField.sceneIndex);
-      setShowLiveOverlay(true);
+    }
+    const matchedEl = renderScript?.elements.find((e) => e.fieldId === fieldId);
+    if (matchedEl) {
+      const visibleAlready =
+        currentTime >= matchedEl.startTime + 0.3 &&
+        currentTime <= matchedEl.endTime - 0.3;
+      if (!visibleAlready) {
+        const previewT = Math.min(
+          matchedEl.endTime - 0.35,
+          matchedEl.startTime + Math.min(1.8, (matchedEl.endTime - matchedEl.startTime) * 0.45)
+        );
+        setSeekRequest({ time: Math.max(0, previewT), seq: Date.now() });
+      }
     }
   };
 
@@ -381,25 +417,51 @@ export default function VideoEditor({
     }));
   };
 
-  // Video Controls
-  const toggleVideoPlay = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (isPlaying) {
-      v.pause();
-    } else {
-      v.play().catch(() => {
-        v.muted = true;
-        v.play().catch(() => {});
-      });
+  // Internal server-side Full-HD MP4 Render (Python + OpenCV + Pillow + FFmpeg)
+  const requestServerMp4Render = async (quality: "hd" | "fast" = "hd") => {
+    const res = await fetch("/api/render-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        templateId: template._id,
+        values,
+        styleOverrides,
+        quality,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.downloadUrl) {
+      throw new Error(data?.error || "Failed to render MP4 video");
     }
+    return data as { filename: string; downloadUrl: string; sizeMb: string };
   };
 
-  const restartVideo = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = 0;
-    v.play().catch(() => {});
+  const handleDirectMp4Render = async () => {
+    setIsRenderingMp4(true);
+    setRenderedMp4Info(null);
+    showToast("Rendering customized MP4 video internally...", "info");
+    try {
+      const result = await requestServerMp4Render("fast");
+      setRenderedMp4Info(result);
+      showToast(
+        `MP4 ready (${result.sizeMb} MB)! Downloading now...`,
+        "success"
+      );
+      const a = document.createElement("a");
+      a.href = result.downloadUrl;
+      a.download = result.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error("MP4 render error:", err);
+      showToast(
+        err instanceof Error ? err.message : "Failed to render MP4 video",
+        "error"
+      );
+    } finally {
+      setIsRenderingMp4(false);
+    }
   };
 
   // Save Draft Action
@@ -550,8 +612,17 @@ export default function VideoEditor({
       };
 
       const safeSlug = template.slug || "invitation";
+      let exportedVideoUrl = template.s3VideoUrl;
       if (exportFormat === "video") {
-        await downloadInvitationVideoWebM(renderOpts, `${safeSlug}-hd.webm`, 3000);
+        showToast("Rendering Full HD 1080p MP4 with your custom details...", "info");
+        const rendered = await requestServerMp4Render("hd");
+        exportedVideoUrl = rendered.downloadUrl;
+        const a = document.createElement("a");
+        a.href = rendered.downloadUrl;
+        a.download = rendered.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
       } else {
         await downloadInvitationPNG(renderOpts, `${safeSlug}-hd.png`);
       }
@@ -561,7 +632,7 @@ export default function VideoEditor({
         templateSlug: template.slug,
         templateTitle: template.title,
         thumbnailUrl: template.thumbnailUrl,
-        s3VideoUrl: template.s3VideoUrl,
+        s3VideoUrl: exportedVideoUrl,
         subtotal: effectivePrice,
         discount: couponValid ? couponDiscount : 0,
         amount: finalAmount,
@@ -750,205 +821,93 @@ export default function VideoEditor({
               {renderSupportButton("instagramGradientMobile")}
             </div>
 
-            {/* Left Column: 9:16 Video & Live Interactive Preview Container */}
+            {/* Left Column: 9:16 Internal Live-Rendered Video Canvas */}
             <div className="w-full lg:w-1/2 xl:w-[48%] flex flex-col items-center px-2">
               {/* Scene Selector Pills */}
               {scenes.length > 1 && (
                 <div className="flex items-center gap-1.5 mb-2.5 flex-wrap justify-center">
-                  {scenes.map((sc, idx) => (
-                    <button
-                      key={sc.index}
-                      type="button"
-                      onClick={() => {
-                        setActiveSceneIdx(idx);
-                        setShowLiveOverlay(true);
-                        if (videoRef.current) {
-                          videoRef.current.currentTime = sc.time;
+                  {scenes.map((sc, idx) => {
+                    const matchedScene = renderScript?.scenes?.[idx];
+                    const targetTime = matchedScene
+                      ? matchedScene.previewTime
+                      : sc.time + 1.5;
+                    return (
+                      <button
+                        key={sc.index}
+                        type="button"
+                        onClick={() => {
+                          setActiveSceneIdx(idx);
+                          setSeekRequest({ time: targetTime, seq: Date.now() });
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                          activeSceneIdx === idx
+                            ? "text-white shadow-sm"
+                            : "bg-muted text-muted-foreground hover:text-foreground"
+                        }`}
+                        style={
+                          activeSceneIdx === idx
+                            ? {
+                                background:
+                                  "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
+                              }
+                            : undefined
                         }
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
-                        activeSceneIdx === idx && showLiveOverlay
-                          ? "text-white shadow-sm"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      }`}
-                      style={
-                        activeSceneIdx === idx && showLiveOverlay
-                          ? {
-                              background:
-                                "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
-                            }
-                          : undefined
-                      }
-                    >
-                      Slide {idx + 1}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setShowLiveOverlay((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
-                      showLiveOverlay
-                        ? "border-[var(--brand-end)] text-[var(--brand-end)] bg-orange-50/50"
-                        : "border-border text-muted-foreground bg-white"
-                    }`}
-                  >
-                    {showLiveOverlay ? "Live Text: ON" : "Original Video"}
-                  </button>
+                      >
+                        Slide {idx + 1}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
-              <div className="relative mx-auto w-full max-w-[320px]">
-                <div className="relative rounded-2xl border border-border/60 overflow-hidden aspect-[9/16] bg-black group">
-                  {/* Base Video Player */}
-                  <video
-                    ref={videoRef}
-                    src={template.s3VideoUrl}
-                    poster={template.thumbnailUrl}
-                    playsInline
-                    preload="metadata"
-                    onClick={toggleVideoPlay}
-                    onTimeUpdate={(e) =>
-                      setCurrentTime(e.currentTarget.currentTime)
-                    }
-                    onLoadedMetadata={(e) => {
-                      if (e.currentTarget.duration) {
-                        setDuration(e.currentTarget.duration);
-                      }
-                    }}
-                    onPlay={() => setIsPlaying(true)}
-                    onPause={() => setIsPlaying(false)}
-                    className="absolute inset-0 w-full h-full object-cover z-10 cursor-pointer"
-                  />
+              <CanvasVideoPlayer
+                templateId={template._id}
+                posterUrl={template.thumbnailUrl}
+                script={renderScript}
+                values={values}
+                styleOverrides={styleOverrides}
+                seekRequest={seekRequest}
+                onTimeChange={(t, _d, playing) => {
+                  setCurrentTime(t);
+                  setIsPlaying(playing);
+                }}
+                showWatermark={true}
+              />
 
-                  {/* Live Customized Text & Photo Overlay Layer */}
-                  {showLiveOverlay && (
-                    <div
-                      onClick={toggleVideoPlay}
-                      className="absolute inset-0 z-20 flex flex-col items-center justify-center px-5 py-8 text-center bg-black/45 backdrop-blur-[1px] transition-opacity duration-300 cursor-pointer overflow-hidden"
-                    >
-                      <div className="w-full h-full border border-amber-300/40 rounded-xl p-3 flex flex-col items-center justify-center gap-2 overflow-hidden">
-                        {currentSceneFields.map((f) => {
-                          const val = values[f.id] ?? f.value ?? "";
-                          const st = styleOverrides[f.id] || {};
-                          if (f.type === "image") {
-                            if (!val) return null;
-                            return (
-                              <div
-                                key={f.id}
-                                className="w-24 h-24 rounded-xl overflow-hidden border-2 border-amber-300 shadow-md my-1 shrink-0"
-                              >
-                                <img
-                                  src={val}
-                                  alt={f.label}
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                            );
-                          }
-                          if (!val.trim()) return null;
-                          const isPrimaryName =
-                            /couple|name|bride|groom|celebrant|host|title/i.test(
-                              f.elementName
-                            );
-                          return (
-                            <p
-                              key={f.id}
-                              style={{
-                                fontFamily:
-                                  st.fontFamily ||
-                                  f.fontFamily ||
-                                  "var(--font-header)",
-                                color:
-                                  st.color ||
-                                  (isPrimaryName
-                                    ? "#fde047"
-                                    : f.fillColor || "#ffffff"),
-                                fontSize: `${
-                                  (isPrimaryName ? 1.15 : 0.78) *
-                                  (st.fontSizeScale || 1)
-                                }rem`,
-                                fontWeight: st.bold
-                                  ? 700
-                                  : isPrimaryName
-                                    ? 700
-                                    : 500,
-                                fontStyle: st.italic ? "italic" : "normal",
-                                textAlign: st.align || "center",
-                                textShadow: "0 2px 8px rgba(0,0,0,0.85)",
-                                whiteSpace: "pre-line",
-                              }}
-                              className="w-full leading-snug break-words"
-                            >
-                              {val}
-                            </p>
-                          );
-                        })}
-                      </div>
-                    </div>
+              {/* Direct Internal MP4 Render & Download Action */}
+              <div className="mt-3 w-full max-w-[320px] flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleDirectMp4Render}
+                  disabled={isRenderingMp4 || loadingSource}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-md hover:opacity-95 transition disabled:opacity-60 cursor-pointer"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
+                  }}
+                >
+                  {isRenderingMp4 ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Rendering Custom MP4 Video...
+                    </>
+                  ) : (
+                    <>
+                      <Film className="w-4 h-4" />
+                      Render &amp; Download Custom MP4
+                    </>
                   )}
-
-                  {/* Watermark Overlays on Desktop */}
-                  <img
-                    src="/logo/watermark2.png"
-                    alt="Invite Maker watermark"
-                    className="hidden lg:block absolute inset-0 z-30 w-full h-full object-cover opacity-25 pointer-events-none select-none"
-                  />
-                  <img
-                    src="/logo/watermark.png"
-                    alt="Invite Maker watermark"
-                    width={70}
-                    height={23}
-                    className="hidden lg:block absolute top-1 right-1 z-30 opacity-80 pointer-events-none select-none"
-                  />
-
-                  {/* Low Quality Preview Badge */}
-                  <div className="absolute bottom-14 left-4 z-30 px-3 py-1 rounded-full bg-black/70 text-[10px] uppercase tracking-[0.3em] text-white pointer-events-none">
-                    Preview: low quality
-                  </div>
-
-                  {/* Video Player Controls Bar */}
-                  <div className="absolute bottom-0 left-0 right-0 z-40 px-4 py-3 flex items-center gap-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
-                    <button
-                      type="button"
-                      onClick={toggleVideoPlay}
-                      aria-label={isPlaying ? "Pause preview" : "Play preview"}
-                      className="text-white drop-shadow-md hover:text-white/80 transition-colors cursor-pointer"
-                    >
-                      {isPlaying ? (
-                        <Pause size={20} fill="currentColor" />
-                      ) : (
-                        <Play size={20} fill="currentColor" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={restartVideo}
-                      aria-label="Restart preview"
-                      className="text-white drop-shadow-md hover:text-white/80 transition-colors cursor-pointer"
-                    >
-                      <RotateCcw size={18} />
-                    </button>
-                    <div className="text-white text-xs font-medium min-w-[35px] drop-shadow-md">
-                      {formatSeconds(currentTime)}
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={duration || 20}
-                      step={0.1}
-                      value={currentTime}
-                      onChange={(e) => {
-                        const t = Number(e.target.value);
-                        setCurrentTime(t);
-                        if (videoRef.current) {
-                          videoRef.current.currentTime = t;
-                        }
-                      }}
-                      aria-label="Seek video timeline"
-                      className="flex-1 h-1 bg-white/30 rounded-full appearance-none cursor-pointer accent-blue-500"
-                    />
-                  </div>
-                </div>
+                </button>
+                {renderedMp4Info && (
+                  <a
+                    href={renderedMp4Info.downloadUrl}
+                    download={renderedMp4Info.filename}
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download Again ({renderedMp4Info.sizeMb} MB)
+                  </a>
+                )}
               </div>
             </div>
 
@@ -1336,7 +1295,23 @@ export default function VideoEditor({
                               onFocus={() => {
                                 if (typeof field.sceneIndex === "number") {
                                   setActiveSceneIdx(field.sceneIndex);
-                                  setShowLiveOverlay(true);
+                                }
+                                const matchedEl = renderScript?.elements.find(
+                                  (e) => e.fieldId === field.id
+                                );
+                                if (matchedEl) {
+                                  const previewT = Math.min(
+                                    matchedEl.endTime - 0.35,
+                                    matchedEl.startTime +
+                                      Math.min(
+                                        1.8,
+                                        (matchedEl.endTime - matchedEl.startTime) * 0.45
+                                      )
+                                  );
+                                  setSeekRequest({
+                                    time: Math.max(0, previewT),
+                                    seq: Date.now(),
+                                  });
                                 }
                               }}
                               rows={val.includes("\n") ? 2 : 1}
@@ -1369,9 +1344,7 @@ export default function VideoEditor({
                           type="button"
                           onClick={() => {
                             window.scrollTo({ top: 0, behavior: "smooth" });
-                            setTimeout(() => {
-                              videoRef.current?.play().catch(() => {});
-                            }, 400);
+                            setSeekRequest({ time: 0, seq: Date.now() });
                           }}
                           className="text-sm ml-2 font-medium text-[var(--brand-end)] underline underline-offset-4 hover:text-[var(--brand-start)] transition-colors duration-200 cursor-pointer"
                         >

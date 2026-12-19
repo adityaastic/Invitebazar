@@ -5,3 +5,7 @@ dist/
 *.log
 .env*.local
 .DS_Store
+storage/
+tsconfig.tsbuildinfo
+__pycache__/
+*.pyc

@@ -18,26 +18,15 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Column 1: Brand */}
           <div>
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold shadow-md bg-gradient-to-r from-orange-400 to-orange-600">
-                <img
-                  src="/logo/logoTransparent.png"
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 object-contain"
-                />
-              </div>
-              <div
-                className="text-2xl font-bold"
-                style={{ fontFamily: "var(--font-header)" }}
-              >
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-start)] to-[var(--brand-end)]">
-                  Invite
-                </span>{" "}
-                Makers
-              </div>
-            </div>
+            <Link href="/" aria-label="InviteBazar Home" className="inline-flex items-center mb-5">
+              <img
+                src="/logo/logo.png"
+                alt="InviteBazar"
+                width={180}
+                height={56}
+                className="h-12 w-auto object-contain"
+              />
+            </Link>
             <p className="text-gray-600 leading-relaxed text-sm">
               Introducing Invite Makers — the easiest way to create beautiful
               video invitations &amp; greetings instantly. Whether it’s

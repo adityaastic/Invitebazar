@@ -21,7 +21,16 @@ const MAIN_NAV_CATEGORIES = [
   {
     name: "Wedding",
     slug: "wedding",
-    subcategories: ["Wedding Invitation", "Save The Date"],
+    subcategories: [
+      "Wedding Invitation",
+      "Save The Date",
+      "Mayra Ceremony",
+      "Tilak Ceremony",
+      "Pool Party",
+      "Varmai Ceremony",
+      "Sehra Bandi",
+      "Satsang Invitation",
+    ],
   },
   {
     name: "Engagement",
@@ -40,7 +49,6 @@ const MORE_NAV_CATEGORIES = [
   { name: "Anniversary Invitation", slug: "anniversary" },
   { name: "House Warming", slug: "house-warming" },
   { name: "Religious", slug: "religious" },
-  { name: "Tilak Ceremony", slug: "tilak-ceremony" },
   { name: "Half Saree Ceremony", slug: "half-saree-ceremony" },
   { name: "Thread Ceremony", slug: "thread-ceremony" },
   { name: "Satyanarayan Katha", slug: "satyanarayan-katha" },
@@ -51,6 +59,7 @@ const MORE_NAV_CATEGORIES = [
   { name: "Ganpati Bappa", slug: "ganpati-bappa" },
   { name: "Janmashtami", slug: "janmashtami" },
   { name: "Mata ki Chowki", slug: "mata-ki-chowki" },
+  { name: "Retirement Ceremony", slug: "retirement-ceremony" },
 ];
 
 export default function Navbar() {
@@ -162,18 +171,11 @@ export default function Navbar() {
               >
                 <img
                   src="/logo/logo.png"
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 object-contain"
+                  alt="InviteBazar"
+                  width={180}
+                  height={56}
+                  className="h-11 sm:h-12 w-auto object-contain"
                 />
-                <span
-                  className="text-2xl font-bold"
-                  style={{ fontFamily: "var(--font-header)" }}
-                >
-                  <span style={{ color: "var(--brand-end)" }}>Invite</span>
-                  <span style={{ color: "var(--foreground)" }}>Maker</span>
-                </span>
               </Link>
             </div>
 

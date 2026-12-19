@@ -17,6 +17,13 @@
   --brand-end: #ff5e62;
   --card-bg: #ffffff;
   --muted-bg: #f3f4f6;
+  --font-space-grotesk: "Space Grotesk";
+  --font-plus-jakarta: "Plus Jakarta Sans";
+  --font-inter: "Inter";
+  --font-playfair: "Playfair Display";
+  --font-cinzel: "Cinzel";
+  --font-great-vibes: "Great Vibes";
+  --font-poppins: "Poppins";
 }
 
 @theme inline {

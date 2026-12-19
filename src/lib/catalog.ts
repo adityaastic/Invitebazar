@@ -226,6 +226,21 @@ export function getCategoryBySlug(slug: string): {
   subCategoryName?: string;
 } {
   const cat = findCategoryBySlugOrName(slug);
-  return { category: cat };
+  if (cat) return { category: cat };
+
+  const norm = decodeURIComponent(slug || "").trim().toLowerCase();
+  if (!norm) return {};
+  for (const parent of ALL_CATEGORIES) {
+    const matchedSub = parent.subcategories?.find(
+      (sub) =>
+        sub.name.toLowerCase() === norm ||
+        slugifyCategory(sub.name) === norm ||
+        sub.name.toLowerCase().replace(/\s+/g, "-") === norm
+    );
+    if (matchedSub) {
+      return { category: parent, subCategoryName: matchedSub.name };
+    }
+  }
+  return {};
 }
 

@@ -11,6 +11,30 @@
       {
         "_id": "69244476ccfbb8b7982a023e",
         "name": "Save The Date"
+      },
+      {
+        "_id": "6a8b1001ccfbb8b7982a0301",
+        "name": "Mayra Ceremony"
+      },
+      {
+        "_id": "6a398928ddc80398569f4337",
+        "name": "Tilak Ceremony"
+      },
+      {
+        "_id": "6a8b1002ccfbb8b7982a0302",
+        "name": "Pool Party"
+      },
+      {
+        "_id": "6a8b1003ccfbb8b7982a0303",
+        "name": "Varmai Ceremony"
+      },
+      {
+        "_id": "6a8b1004ccfbb8b7982a0304",
+        "name": "Sehra Bandi"
+      },
+      {
+        "_id": "6a8b1005ccfbb8b7982a0305",
+        "name": "Satsang Invitation"
       }
     ],
     "seo": {
@@ -115,16 +139,6 @@
     "seo": {
       "metaTitle": "Religious Ceremony Invitation Video Templates",
       "metaDescription": "Invitation videos for pujas, katha, parna and Jain ceremonies. Choose a template, add your details, and share the invite in minutes."
-    }
-  },
-  {
-    "_id": "6a398928ddc80398569f4337",
-    "name": "Tilak Ceremony",
-    "slug": "tilak-ceremony",
-    "subcategories": [],
-    "seo": {
-      "metaTitle": "Tilak Ceremony Invitation Card Maker | Invite Maker",
-      "metaDescription": "Create a Tilak ceremony invitation video in minutes. Pick a design, add the groom's name, date and venue, and share it on WhatsApp."
     }
   },
   {
@@ -234,6 +248,16 @@
     "seo": {
       "metaTitle": "Mata Ki Chowki Invitation Card Maker | Invite Maker",
       "metaDescription": "Mata Ki Chowki and Jagran invitation videos. Pick a design, add the host name, date, time and venue, and share the invite on WhatsApp."
+    }
+  },
+  {
+    "_id": "6a8b200197f4ae52e0d6f801",
+    "name": "Retirement Ceremony",
+    "slug": "retirement-ceremony",
+    "subcategories": [],
+    "seo": {
+      "metaTitle": "Retirement Ceremony Invitation Card Video Maker | InviteBazar",
+      "metaDescription": "Create a heartfelt retirement ceremony invitation video in minutes. Choose a template, add the honoree's name, date and venue, and share on WhatsApp."
     }
   }
 ]

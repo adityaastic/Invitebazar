@@ -2528,9 +2528,14 @@
     "description": "",
     "category": [
       {
-        "categoryId": "6a398928ddc80398569f4337",
-        "categoryName": "Tilak Ceremony",
-        "subcategories": []
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a398928ddc80398569f4337",
+            "name": "Tilak Ceremony"
+          }
+        ]
       }
     ],
     "price": 700,
@@ -2675,9 +2680,14 @@
     "description": "",
     "category": [
       {
-        "categoryId": "6a398928ddc80398569f4337",
-        "categoryName": "Tilak Ceremony",
-        "subcategories": []
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a398928ddc80398569f4337",
+            "name": "Tilak Ceremony"
+          }
+        ]
       }
     ],
     "price": 700,
