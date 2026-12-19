@@ -152,10 +152,10 @@ export default function CanvasVideoPlayer({
     posterImgRef.current = img;
   }, [posterUrl]);
 
-  // Preload InviteBazar preview watermark image (drawn directly into preview canvas)
+  // Preload InviteBazar envelope icon mark (drawn directly into preview canvas top-right)
   useEffect(() => {
     const wm = new Image();
-    wm.src = "/logo/invitebazar-watermark.png";
+    wm.src = "/logo/invitebazar-icon.png";
     watermarkImgRef.current = wm;
   }, []);
 
@@ -271,54 +271,20 @@ export default function CanvasVideoPlayer({
 
           ctx.restore();
 
-          // 4. Composite InviteBazar preview watermark directly onto preview canvas (desktop + mobile)
+          // 4. Composite InviteBazar corner logo icon directly onto preview canvas (desktop + mobile)
           if (showWatermarkRef.current) {
             const wm = watermarkImgRef.current;
             if (wm && wm.complete && wm.naturalWidth > 0) {
-              const aspect = wm.naturalWidth / wm.naturalHeight;
-
-              // Subtle diagonal tiled InviteBazar watermarks across the preview frame
               ctx.save();
-              ctx.globalAlpha = 0.34;
-              const tileW = cw * 0.44;
-              const tileH = tileW / aspect;
-              const positions: [number, number][] = [
-                [cw * 0.28, ch * 0.24],
-                [cw * 0.74, ch * 0.38],
-                [cw * 0.28, ch * 0.56],
-                [cw * 0.74, ch * 0.72],
-              ];
-              for (const [cx, cy] of positions) {
-                ctx.save();
-                ctx.translate(cx, cy);
-                ctx.rotate((-24 * Math.PI) / 180);
-                ctx.drawImage(wm, -tileW / 2, -tileH / 2, tileW, tileH);
-                ctx.restore();
-              }
-              ctx.restore();
-
-              // Crisp top-right frosted InviteBazar badge
-              ctx.save();
-              const badgeLogoW = cw * 0.28;
-              const badgeLogoH = badgeLogoW / aspect;
-              const padX = 10;
-              const padY = 6;
-              const bx = cw - badgeLogoW - padX * 2 - 12;
-              const by = 12;
-              const bw = badgeLogoW + padX * 2;
-              const bh = badgeLogoH + padY * 2;
-              const br = bh / 2;
-              ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
-              ctx.beginPath();
-              ctx.moveTo(bx + br, by);
-              ctx.arcTo(bx + bw, by, bx + bw, by + bh, br);
-              ctx.arcTo(bx + bw, by + bh, bx, by + bh, br);
-              ctx.arcTo(bx, by + bh, bx, by, br);
-              ctx.arcTo(bx, by, bx + bw, by, br);
-              ctx.closePath();
-              ctx.fill();
-              ctx.globalAlpha = 0.94;
-              ctx.drawImage(wm, bx + padX, by + padY, badgeLogoW, badgeLogoH);
+              const iconSize = Math.round(cw * 0.115);
+              const ix = cw - iconSize - 16;
+              const iy = 16;
+              ctx.globalAlpha = 0.92;
+              ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+              ctx.shadowBlur = 8;
+              ctx.shadowOffsetX = 0;
+              ctx.shadowOffsetY = 2;
+              ctx.drawImage(wm, ix, iy, iconSize, iconSize);
               ctx.restore();
             }
           }
@@ -458,12 +424,12 @@ export default function CanvasVideoPlayer({
           </button>
         )}
 
-        {/* InviteBazar Preview Bottom Ribbon (all viewports, never included in exported Full HD MP4) */}
+        {/* InviteBazar Preview Red Watermark Line (all viewports, never included in exported Full HD MP4) */}
         {showWatermark && (
           <img
             src="/logo/invitebazar-watermark-strip.png"
             alt="InviteBazar watermark"
-            className="block absolute inset-0 z-30 w-full h-full object-cover opacity-40 pointer-events-none select-none"
+            className="block absolute inset-0 z-30 w-full h-full object-cover opacity-55 pointer-events-none select-none"
           />
         )}
 
