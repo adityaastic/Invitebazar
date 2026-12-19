@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import VideoEditor from "@/components/editor/VideoEditor";
 import TemplateCard from "@/components/templates/TemplateCard";
-import SeoSection from "@/components/layout/SeoSection";
+import FaqSection from "@/components/layout/FaqSection";
 import {
   findTemplateBySlugOrId,
   getRelatedTemplates,
@@ -66,7 +66,7 @@ export default async function TemplatePage({ params, searchParams }: TemplatePag
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#212121]">
-                Similar {primaryCategoryName} Templates
+                More {primaryCategoryName} Invitation Videos
               </h2>
               <p className="text-sm text-gray-500 mt-1">
                 Explore more customizable designs in this category
@@ -92,10 +92,8 @@ export default async function TemplatePage({ params, searchParams }: TemplatePag
         </section>
       )}
 
-      {/* SEO Footer Section */}
-      <SeoSection
-        heading={`Customize ${template.title} Online`}
-      />
+      {/* Frequently Asked Questions */}
+      <FaqSection />
     </div>
   );
 }

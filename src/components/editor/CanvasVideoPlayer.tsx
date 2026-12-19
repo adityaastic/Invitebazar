@@ -159,12 +159,29 @@ export default function CanvasVideoPlayer({
     watermarkImgRef.current = wm;
   }, []);
 
-  // Update duration when script loads
+  // Update duration and seek to first scene preview frame once script loads
   useEffect(() => {
     if (script?.duration && (!videoRef.current || !videoRef.current.duration)) {
       setDuration(script.duration);
     }
-  }, [script?.duration]);
+    const firstPreview = script?.scenes?.[0]?.previewTime;
+    const v = videoRef.current;
+    if (
+      firstPreview &&
+      firstPreview > 0 &&
+      v &&
+      v.paused &&
+      v.readyState >= 1 &&
+      v.currentTime < 0.25
+    ) {
+      try {
+        v.currentTime = firstPreview;
+        setCurrentTime(firstPreview);
+      } catch {
+        // ignore if video is not seekable yet
+      }
+    }
+  }, [script]);
 
   // Handle external seek requests (e.g. clicking a slide or editing a field in a specific scene)
   useEffect(() => {
@@ -450,9 +467,9 @@ export default function CanvasVideoPlayer({
           />
         )}
 
-        {/* Engine Status Badge */}
-        <div className="absolute bottom-14 left-3 z-30 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-[10px] uppercase tracking-[0.18em] text-white/90 pointer-events-none">
-          Live Internal Render
+        {/* Preview Quality Badge */}
+        <div className="absolute bottom-14 left-3 z-30 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm text-[10px] uppercase tracking-[0.22em] text-white/95 pointer-events-none">
+          PREVIEW: LOW QUALITY
         </div>
 
         {/* Video Player Controls Bar */}

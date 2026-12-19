@@ -592,61 +592,70 @@ export default function VideoEditor({
   };
 
   const handleCompleteOrderAndExport = async (
-    exportFormat: "video" | "png" = "png"
+    exportFormat: "video" | "png" = "video"
   ) => {
     const customer = validateCheckoutCustomer();
     if (!customer) return;
 
     setIsExporting(true);
+    setFormError("");
     try {
       if (!loggedIn) {
         loginWithEmail(customer);
       }
 
-      const renderOpts = {
-        templateTitle: template.title,
-        thumbnailUrl: template.thumbnailUrl,
-        fields,
-        values,
-        styleOverrides,
-      };
-
-      const safeSlug = template.slug || "invitation";
-      let exportedVideoUrl = template.s3VideoUrl;
-      if (exportFormat === "video") {
-        showToast("Rendering Full HD 1080p MP4 with your custom details...", "info");
-        const rendered = await requestServerMp4Render("hd");
-        exportedVideoUrl = rendered.downloadUrl;
-        const a = document.createElement("a");
-        a.href = rendered.downloadUrl;
-        a.download = rendered.filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } else {
-        await downloadInvitationPNG(renderOpts, `${safeSlug}-hd.png`);
-      }
-
-      const order = createOrder({
-        templateId: template._id,
-        templateSlug: template.slug,
-        templateTitle: template.title,
-        thumbnailUrl: template.thumbnailUrl,
-        s3VideoUrl: exportedVideoUrl,
-        subtotal: effectivePrice,
-        discount: couponValid ? couponDiscount : 0,
-        amount: finalAmount,
-        couponCode: couponValid ? couponCode.trim().toUpperCase() : undefined,
-        customer,
-        customization: values,
+      showToast("Connecting to Dodo Payments secure checkout...", "info");
+      const res = await fetch("/api/checkout/dodo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itemType: "template",
+          templateId: template._id,
+          templateSlug: template.slug,
+          exportFormat,
+          couponCode: couponValid ? couponCode.trim().toUpperCase() : undefined,
+          customer,
+          customization: values,
+          styleOverrides,
+        }),
       });
 
-      setPaymentModalOpen(false);
-      showToast("🎉 HD Invitation exported & saved to your Orders!", "success");
-      router.push(`/payment/response?order_id=${encodeURIComponent(order._id)}`);
+      const data = (await res.json().catch(() => ({}))) as {
+        checkoutUrl?: string;
+        freeOrder?: boolean;
+        orderId?: string;
+        returnUrl?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        const errMsg =
+          data.error || "Unable to start checkout. Please try again.";
+        setFormError(errMsg);
+        showToast(errMsg, "error");
+        return;
+      }
+
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+
+      if (data.freeOrder && data.returnUrl) {
+        setPaymentModalOpen(false);
+        router.push(data.returnUrl);
+        return;
+      }
+
+      setFormError("Checkout session did not return a redirect URL.");
     } catch (e) {
-      console.error("Export failed:", e);
-      showToast("Export failed. Please try again.", "error");
+      console.error("Dodo checkout error:", e);
+      const errMsg =
+        e instanceof Error
+          ? e.message
+          : "Checkout failed. Please check your connection and try again.";
+      setFormError(errMsg);
+      showToast(errMsg, "error");
     } finally {
       setIsExporting(false);
     }
@@ -666,28 +675,25 @@ export default function VideoEditor({
     },
   ];
 
-  const renderSupportButton = (gradientId: string, className = "") => (
+  const renderSupportButton = (_gradientId: string, className = "") => (
     <a
-      href="https://www.instagram.com/invitemaker.in/"
+      href="https://wa.me/919227091506"
       target="_blank"
       rel="noopener noreferrer"
-      className={`flex items-center gap-1.5 xs:gap-2 sm:gap-2.5 px-2.5 xs:px-3 sm:px-4 py-1.5 xs:py-2 sm:py-2.5 bg-gray-100 hover:bg-gray-200 rounded-lg shadow-sm transition-colors duration-200 text-gray-700 font-semibold text-xs xs:text-sm ${className}`}
+      className={`flex items-center gap-1.5 xs:gap-2 sm:gap-2 px-2.5 xs:px-3 sm:px-3.5 py-1.5 xs:py-2 bg-gray-100 hover:bg-gray-200 rounded-lg shadow-sm transition-colors duration-200 text-gray-700 font-semibold text-xs xs:text-sm ${className}`}
     >
-      <span className="relative inline-flex items-center justify-center flex-shrink-0">
-        <svg width="0" height="0" style={{ position: "absolute" }}>
-          <defs>
-            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-              {INSTAGRAM_GRADIENT_STOPS.map((s) => (
-                <stop key={s.offset} offset={s.offset} stopColor={s.stopColor} />
-              ))}
-            </linearGradient>
-          </defs>
-        </svg>
-        <Instagram
-          className="w-4 h-4 xs:w-4.5 xs:h-4.5 sm:w-5 sm:h-5"
-          style={{ stroke: `url(#${gradientId})`, fill: "none" }}
-        />
-      </span>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="w-4 h-4 text-[#25D366] flex-shrink-0"
+        aria-hidden="true"
+      >
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+      </svg>
       <span className="whitespace-nowrap">Support</span>
     </a>
   );
@@ -823,43 +829,6 @@ export default function VideoEditor({
 
             {/* Left Column: 9:16 Internal Live-Rendered Video Canvas */}
             <div className="w-full lg:w-1/2 xl:w-[48%] flex flex-col items-center px-2">
-              {/* Scene Selector Pills */}
-              {scenes.length > 1 && (
-                <div className="flex items-center gap-1.5 mb-2.5 flex-wrap justify-center">
-                  {scenes.map((sc, idx) => {
-                    const matchedScene = renderScript?.scenes?.[idx];
-                    const targetTime = matchedScene
-                      ? matchedScene.previewTime
-                      : sc.time + 1.5;
-                    return (
-                      <button
-                        key={sc.index}
-                        type="button"
-                        onClick={() => {
-                          setActiveSceneIdx(idx);
-                          setSeekRequest({ time: targetTime, seq: Date.now() });
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
-                          activeSceneIdx === idx
-                            ? "text-white shadow-sm"
-                            : "bg-muted text-muted-foreground hover:text-foreground"
-                        }`}
-                        style={
-                          activeSceneIdx === idx
-                            ? {
-                                background:
-                                  "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
-                              }
-                            : undefined
-                        }
-                      >
-                        Slide {idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
               <CanvasVideoPlayer
                 templateId={template._id}
                 posterUrl={template.thumbnailUrl}
@@ -873,42 +842,6 @@ export default function VideoEditor({
                 }}
                 showWatermark={true}
               />
-
-              {/* Direct Internal MP4 Render & Download Action */}
-              <div className="mt-3 w-full max-w-[320px] flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={handleDirectMp4Render}
-                  disabled={isRenderingMp4 || loadingSource}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-md hover:opacity-95 transition disabled:opacity-60 cursor-pointer"
-                  style={{
-                    background:
-                      "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
-                  }}
-                >
-                  {isRenderingMp4 ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Rendering Custom MP4 Video...
-                    </>
-                  ) : (
-                    <>
-                      <Film className="w-4 h-4" />
-                      Render &amp; Download Custom MP4
-                    </>
-                  )}
-                </button>
-                {renderedMp4Info && (
-                  <a
-                    href={renderedMp4Info.downloadUrl}
-                    download={renderedMp4Info.filename}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download Again ({renderedMp4Info.sizeMb} MB)
-                  </a>
-                )}
-              </div>
             </div>
 
             {/* Mobile Info Alert Box */}
@@ -934,13 +867,12 @@ export default function VideoEditor({
                   <p className="flex-1 min-w-0 text-xs sm:text-sm text-gray-800 leading-relaxed">
                     Song changes are free —{" "}
                     <a
-                      href="https://www.instagram.com/invitemaker.in/"
+                      href="https://wa.me/919227091506"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#dc2743] underline underline-offset-2"
+                      className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] underline underline-offset-2"
                     >
-                      <Instagram className="w-3.5 h-3.5" />
-                      DM us on Instagram
+                      Message us on WhatsApp
                     </a>{" "}
                     after purchase.
                   </p>
@@ -960,49 +892,7 @@ export default function VideoEditor({
                     {template.title}
                   </h1>
                 </div>
-                {renderSupportButton("instagramGradientDesktop")}
-              </div>
-
-              {/* Editor Quick Toolbar: Undo / Redo / Add Text / Reset */}
-              <div className="flex items-center justify-between gap-2 px-1 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleUndo}
-                    disabled={historyIdx <= 0}
-                    title="Undo"
-                    aria-label="Undo"
-                    className="p-1.5 rounded-lg border border-border bg-white hover:bg-muted disabled:opacity-40 transition cursor-pointer"
-                  >
-                    <Undo2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRedo}
-                    disabled={historyIdx >= history.length - 1}
-                    title="Redo"
-                    aria-label="Redo"
-                    className="p-1.5 rounded-lg border border-border bg-white hover:bg-muted disabled:opacity-40 transition cursor-pointer"
-                  >
-                    <Redo2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAddCustomField}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-white hover:bg-muted text-xs font-medium transition cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[var(--brand-end)]" />
-                    Add Text
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetDefaults}
-                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer"
-                >
-                  Reset Defaults
-                </button>
+                {renderSupportButton("whatsappDesktop")}
               </div>
 
               {/* Fields Scroll Container */}
@@ -1153,138 +1043,7 @@ export default function VideoEditor({
                                   field.elementName || field.label
                                 )}
                               </label>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setActiveStyleFieldId(
-                                      isStyleOpen ? null : field.id
-                                    )
-                                  }
-                                  title="Format text style"
-                                  aria-label={`Format ${field.label}`}
-                                  className={`p-1 rounded hover:bg-black/5 transition cursor-pointer ${
-                                    isStyleOpen
-                                      ? "text-[var(--brand-end)] bg-orange-100/60"
-                                      : "text-muted-foreground"
-                                  }`}
-                                >
-                                  <Type className="w-3.5 h-3.5" />
-                                </button>
-                                {isCustomField && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleDeleteCustomField(field.id)
-                                    }
-                                    title="Delete custom field"
-                                    aria-label={`Delete ${field.label}`}
-                                    className="p-1 rounded text-red-500 hover:bg-red-50 transition cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
                             </div>
-
-                            {/* Optional Per-Field Formatting Bar */}
-                            {isStyleOpen && (
-                              <div className="mb-1.5 p-2 rounded-xl bg-white border border-border/80 flex flex-wrap items-center gap-2 text-xs">
-                                <select
-                                  value={st.fontFamily || "Space Grotesk"}
-                                  onChange={(e) =>
-                                    updateFieldStyle(field.id, {
-                                      fontFamily: e.target.value,
-                                    })
-                                  }
-                                  aria-label="Font family"
-                                  className="border border-border rounded px-2 py-1 text-xs bg-background"
-                                >
-                                  {FONT_OPTIONS.map((fName) => (
-                                    <option key={fName} value={fName}>
-                                      {fName}
-                                    </option>
-                                  ))}
-                                </select>
-
-                                <input
-                                  type="color"
-                                  value={st.color || "#ffffff"}
-                                  onChange={(e) =>
-                                    updateFieldStyle(field.id, {
-                                      color: e.target.value,
-                                    })
-                                  }
-                                  title="Text color"
-                                  aria-label="Text color"
-                                  className="w-6 h-6 rounded border border-border cursor-pointer"
-                                />
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateFieldStyle(field.id, {
-                                      bold: !st.bold,
-                                    })
-                                  }
-                                  className={`p-1 rounded border ${
-                                    st.bold
-                                      ? "bg-[var(--brand-end)] text-white border-transparent"
-                                      : "border-border"
-                                  }`}
-                                  title="Bold"
-                                >
-                                  <Bold className="w-3 h-3" />
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateFieldStyle(field.id, {
-                                      italic: !st.italic,
-                                    })
-                                  }
-                                  className={`p-1 rounded border ${
-                                    st.italic
-                                      ? "bg-[var(--brand-end)] text-white border-transparent"
-                                      : "border-border"
-                                  }`}
-                                  title="Italic"
-                                >
-                                  <Italic className="w-3 h-3" />
-                                </button>
-
-                                <div className="flex items-center border border-border rounded overflow-hidden">
-                                  {(["left", "center", "right"] as const).map(
-                                    (al) => (
-                                      <button
-                                        key={al}
-                                        type="button"
-                                        onClick={() =>
-                                          updateFieldStyle(field.id, {
-                                            align: al,
-                                          })
-                                        }
-                                        className={`p-1 ${
-                                          (st.align || "center") === al
-                                            ? "bg-muted font-bold"
-                                            : ""
-                                        }`}
-                                        title={`Align ${al}`}
-                                      >
-                                        {al === "left" ? (
-                                          <AlignLeft className="w-3 h-3" />
-                                        ) : al === "center" ? (
-                                          <AlignCenter className="w-3 h-3" />
-                                        ) : (
-                                          <AlignRight className="w-3 h-3" />
-                                        )}
-                                      </button>
-                                    )
-                                  )}
-                                </div>
-                              </div>
-                            )}
 
                             <textarea
                               id={`field-${field.id}`}
@@ -1789,20 +1548,12 @@ export default function VideoEditor({
               </button>
               <button
                 type="button"
-                onClick={() => handleCompleteOrderAndExport("png")}
-                disabled={isExporting}
-                className="flex-1 border border-[var(--brand-end)] text-[var(--brand-end)] bg-orange-50/40 rounded-lg py-2.5 font-semibold text-sm sm:text-base hover:bg-orange-50 transition cursor-pointer"
-              >
-                {isExporting ? "Rendering..." : "Export HD Image (PNG)"}
-              </button>
-              <button
-                type="button"
                 onClick={() => handleCompleteOrderAndExport("video")}
                 disabled={isExporting}
-                className="flex-1 sm:flex-[1.5] bg-[var(--brand-end)] text-white rounded-lg py-2.5 font-semibold hover:opacity-90 transition text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 sm:flex-[2] bg-[var(--brand-end)] text-white rounded-lg py-2.5 font-semibold hover:opacity-90 transition text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Lock className="w-4 h-4" />
-                {isExporting ? "Processing..." : "Pay & Download HD Video"}
+                {isExporting ? "Redirecting to Checkout..." : "Pay Securely"}
               </button>
             </div>
           </div>

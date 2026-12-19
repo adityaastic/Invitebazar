@@ -10,6 +10,7 @@
     "test": "node scripts/verify-app.mjs"
   },
   "dependencies": {
+    "dodopayments": "^2.67.0",
     "lucide-react": "^0.511.0",
     "next": "^15.3.2",
     "react": "^19.1.0",
