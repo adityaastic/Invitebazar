@@ -748,7 +748,7 @@ export default function VideoEditor({
                           <Check className="w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 text-white stroke-[2px]" />
                         ) : (
                           <img
-                            src="/logo/logoTransparent.png"
+                            src="/logo/invitebazar-icon.png"
                             alt={step.label}
                             width={28}
                             height={28}

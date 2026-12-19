@@ -20,7 +20,7 @@ export default function Footer() {
           <div>
             <Link href="/" aria-label="InviteBazar Home" className="inline-flex items-center mb-5">
               <img
-                src="/logo/logo.png"
+                src="/logo/invitebazar-logo.png"
                 alt="InviteBazar"
                 width={180}
                 height={56}
@@ -141,7 +141,7 @@ export default function Footer() {
         {/* Bottom Copyright Bar */}
         <div className="border-t border-gray-300 pt-6">
           <p className="text-center text-sm text-gray-500 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-            <span>© 2026 InviteMaker. All rights reserved.</span>
+            <span>© 2026 InviteBazar. All rights reserved.</span>
             <span className="flex items-center gap-2">
               <Link
                 href="/privacy"

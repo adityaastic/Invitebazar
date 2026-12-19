@@ -22,7 +22,7 @@ export default function FestivalBundlesPage() {
   const [website, setWebsite] = useState("www.royaljewellers.in");
   const [tagline, setTagline] = useState("Wishing you joy, prosperity & happiness!");
   const [selectedFestival, setSelectedFestival] = useState("Happy Diwali");
-  const [logoUrl, setLogoUrl] = useState<string>("/logo/logo.png");
+  const [logoUrl, setLogoUrl] = useState<string>("/logo/invitebazar-logo.png");
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

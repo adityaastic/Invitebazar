@@ -9,7 +9,7 @@ const GOOGLE_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap";
 
 export const metadata: Metadata = {
-  title: "InviteMaker - Best Video Invitation Maker Online | Wedding, Birthday & More",
+  title: "InviteBazar - Best Video Invitation Maker Online | Wedding, Birthday & More",
   description:
     "Create stunning digital video invitations for Weddings, Birthdays, Engagements, Baby Showers, Housewarmings & more in minutes. Instant Full HD download & WhatsApp sharing.",
   keywords: [
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "engagement invitation maker",
     "digital invitation card",
     "whatsapp video invite",
-    "invitemaker",
+    "invitebazar",
   ],
 };
 

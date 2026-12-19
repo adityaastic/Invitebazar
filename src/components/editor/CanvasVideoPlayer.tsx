@@ -383,12 +383,12 @@ export default function CanvasVideoPlayer({
         {showWatermark && (
           <>
             <img
-              src="/logo/watermark2.png"
+              src="/logo/invitebazar-watermark-strip.png"
               alt="InviteBazar watermark"
               className="hidden lg:block absolute inset-0 z-30 w-full h-full object-cover opacity-25 pointer-events-none select-none"
             />
             <img
-              src="/logo/watermark.png"
+              src="/logo/invitebazar-watermark.png"
               alt="InviteBazar watermark"
               width={96}
               height={30}

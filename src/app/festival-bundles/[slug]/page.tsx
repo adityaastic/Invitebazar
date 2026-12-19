@@ -24,7 +24,7 @@ export default function FestivalBundleDetailPage({ params }: FestivalBundleDetai
   const [selectedFestival, setSelectedFestival] = useState(
     bundle.sampleFestivals[0] || "Happy Diwali"
   );
-  const [logoUrl, setLogoUrl] = useState<string>("/logo/logo.png");
+  const [logoUrl, setLogoUrl] = useState<string>("/logo/invitebazar-logo.png");
   const [isExporting, setIsExporting] = useState(false);
 
   const handleDownloadSample = async () => {

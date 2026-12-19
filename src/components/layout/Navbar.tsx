@@ -170,7 +170,7 @@ export default function Navbar() {
                 }}
               >
                 <img
-                  src="/logo/logo.png"
+                  src="/logo/invitebazar-logo.png"
                   alt="InviteBazar"
                   width={180}
                   height={56}
