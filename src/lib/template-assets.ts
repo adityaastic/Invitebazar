@@ -73,6 +73,18 @@ async function downloadToFileAtomic(url: string, destPath: string): Promise<stri
   return task;
 }
 
+function resolveLocalPublicAsset(url?: string): string | null {
+  if (!url || !url.startsWith("/")) return null;
+  const rel = url.replace(/^\/+/, "");
+  const full = path.resolve(process.cwd(), "public", rel);
+  const publicRoot = path.resolve(process.cwd(), "public");
+  if (!full.startsWith(publicRoot)) return null;
+  if (fs.existsSync(full) && fs.statSync(full).size > 64) {
+    return full;
+  }
+  return null;
+}
+
 export async function ensureTemplateSource(idOrSlug: string): Promise<{
   template: TemplateItem;
   filePath: string;
@@ -81,6 +93,11 @@ export async function ensureTemplateSource(idOrSlug: string): Promise<{
   if (!template) {
     throw new Error(`Template not found: ${idOrSlug}`);
   }
+  const localPath = resolveLocalPublicAsset(template.s3JsonUrl);
+  if (localPath) {
+    return { template, filePath: localPath };
+  }
+
   const safeId = sanitizeId(template._id);
   const dirs = getStorageDirs();
   const destPath = path.join(dirs.templates, safeId, "source.json");
@@ -100,6 +117,11 @@ export async function ensureTemplateHdVideo(idOrSlug: string): Promise<{
   if (!template) {
     throw new Error(`Template not found: ${idOrSlug}`);
   }
+  const localPath = resolveLocalPublicAsset(template.s3HDVideoUrl || template.s3VideoUrl);
+  if (localPath) {
+    return { template, filePath: localPath };
+  }
+
   const safeId = sanitizeId(template._id);
   const dirs = getStorageDirs();
   const destPath = path.join(dirs.templates, safeId, "hd-video.mp4");

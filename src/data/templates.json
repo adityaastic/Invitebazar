@@ -1,5 +1,2456 @@
 [
   {
+    "_id": "custom_ib_im314",
+    "creatomateTemplateId": "ib-engine-im314",
+    "title": "IM314 | Retirement Ceremony Invitation",
+    "description": "With Photo",
+    "category": [
+      {
+        "categoryId": "6a8b200197f4ae52e0d6f801",
+        "categoryName": "Retirement Ceremony",
+        "subcategories": []
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Retirement Ceremony Invitation",
+      "Retirement Ceremony",
+      "Retirement Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im314-retirement-ceremony-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-18T12:00:00Z",
+    "updatedAt": "2026-12-18T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im314-retirement-ceremony-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "24",
+    "slug": "im314-retirement-ceremony-invitation",
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im313",
+    "creatomateTemplateId": "ib-engine-im313",
+    "title": "IM313 | Sehra Bandi Invitation",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1004ccfbb8b7982a0304",
+            "name": "Sehra Bandi"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Sehra Bandi Invitation",
+      "Sehra Bandi",
+      "Sehra Bandi Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im313-sehra-bandi-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-18T08:00:00Z",
+    "updatedAt": "2026-12-18T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im313-sehra-bandi-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "20",
+    "slug": "im313-sehra-bandi-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im312",
+    "creatomateTemplateId": "ib-engine-im312",
+    "title": "IM312 | Satsang Invitation",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1005ccfbb8b7982a0305",
+            "name": "Satsang Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Satsang Invitation",
+      "Satsang Invitation",
+      "Satsang Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im312-satsang-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-18T04:00:00Z",
+    "updatedAt": "2026-12-18T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "s3JsonUrl": "/templates/custom/im312-satsang-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "duration": "20",
+    "slug": "im312-satsang-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im311",
+    "creatomateTemplateId": "ib-engine-im311",
+    "title": "IM311 | Sikh Sehra Bandi Invitation",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1004ccfbb8b7982a0304",
+            "name": "Sehra Bandi"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Sikh Sehra Bandi Invitation",
+      "Sehra Bandi",
+      "Sehra Bandi Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im311-sikh-sehra-bandi-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-18T00:00:00Z",
+    "updatedAt": "2026-12-18T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/sikh-royal.mp4",
+    "s3JsonUrl": "/templates/custom/im311-sikh-sehra-bandi-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/sikh-royal.mp4",
+    "duration": "20",
+    "slug": "im311-sikh-sehra-bandi-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im310",
+    "creatomateTemplateId": "ib-engine-im310",
+    "title": "IM310 | Radha Krishna Wedding Invitation",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1600,
+    "discountPrice": 799,
+    "keywords": [
+      "Radha Krishna Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im310-radha-krishna-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-17T20:00:00Z",
+    "updatedAt": "2026-12-17T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/krishna-blue.mp4",
+    "s3JsonUrl": "/templates/custom/im310-radha-krishna-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/krishna-blue.mp4",
+    "duration": "68",
+    "slug": "im310-radha-krishna-wedding-invitation",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im309",
+    "creatomateTemplateId": "ib-engine-im309",
+    "title": "IM309 | Beach Sunset Save the Date",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244476ccfbb8b7982a023e",
+            "name": "Save The Date"
+          }
+        ]
+      }
+    ],
+    "price": 1000,
+    "discountPrice": 499,
+    "keywords": [
+      "Beach Sunset Save the Date",
+      "Save The Date",
+      "Save The Date Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im309-beach-sunset-save-the-date/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-17T16:00:00Z",
+    "updatedAt": "2026-12-17T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/sunset-beach.mp4",
+    "s3JsonUrl": "/templates/custom/im309-beach-sunset-save-the-date/source.json",
+    "s3HDVideoUrl": "/templates/themes/sunset-beach.mp4",
+    "duration": "32",
+    "slug": "im309-beach-sunset-save-the-date",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im308",
+    "creatomateTemplateId": "ib-engine-im308",
+    "title": "IM308 | Marwadi Wedding Invitation",
+    "description": "6 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Marwadi Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im308-marwadi-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-17T12:00:00Z",
+    "updatedAt": "2026-12-17T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im308-marwadi-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "84",
+    "slug": "im308-marwadi-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im307",
+    "creatomateTemplateId": "ib-engine-im307",
+    "title": "IM307 | Creative Botanical Save the Date",
+    "description": "With Photo",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244476ccfbb8b7982a023e",
+            "name": "Save The Date"
+          }
+        ]
+      }
+    ],
+    "price": 1200,
+    "discountPrice": 599,
+    "keywords": [
+      "Creative Botanical Save the Date",
+      "Save The Date",
+      "Save The Date Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im307-creative-botanical-save-the-date/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-17T08:00:00Z",
+    "updatedAt": "2026-12-17T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/pastel-floral.mp4",
+    "s3JsonUrl": "/templates/custom/im307-creative-botanical-save-the-date/source.json",
+    "s3HDVideoUrl": "/templates/themes/pastel-floral.mp4",
+    "duration": "38",
+    "slug": "im307-creative-botanical-save-the-date",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im306",
+    "creatomateTemplateId": "ib-engine-im306",
+    "title": "IM306 | Sindhi Wedding Invitation",
+    "description": "7 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Sindhi Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im306-sindhi-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-17T04:00:00Z",
+    "updatedAt": "2026-12-17T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im306-sindhi-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "92",
+    "slug": "im306-sindhi-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat",
+      "Reception",
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im305",
+    "creatomateTemplateId": "ib-engine-im305",
+    "title": "IM305 | Varmai Ceremony Invitation",
+    "description": "Varmai Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1003ccfbb8b7982a0303",
+            "name": "Varmai Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Varmai Ceremony Invitation",
+      "Varmai Ceremony",
+      "Varmai Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im305-varmai-ceremony-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-17T00:00:00Z",
+    "updatedAt": "2026-12-17T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/paithani-gold.mp4",
+    "s3JsonUrl": "/templates/custom/im305-varmai-ceremony-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/paithani-gold.mp4",
+    "duration": "20",
+    "slug": "im305-varmai-ceremony-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im304",
+    "creatomateTemplateId": "ib-engine-im304",
+    "title": "IM304 | Marathi Wedding Invitation",
+    "description": "7 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Marathi Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im304-marathi-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-16T20:00:00Z",
+    "updatedAt": "2026-12-16T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/paithani-gold.mp4",
+    "s3JsonUrl": "/templates/custom/im304-marathi-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/paithani-gold.mp4",
+    "duration": "94",
+    "slug": "im304-marathi-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat",
+      "Reception",
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im303",
+    "creatomateTemplateId": "ib-engine-im303",
+    "title": "IM303 | Pahadi Wedding Invitation",
+    "description": "6 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Pahadi Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im303-pahadi-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-16T16:00:00Z",
+    "updatedAt": "2026-12-16T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/pahadi-wedding.mp4",
+    "s3JsonUrl": "/templates/custom/im303-pahadi-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/pahadi-wedding.mp4",
+    "duration": "89",
+    "slug": "im303-pahadi-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat",
+      "Other Functions"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im302",
+    "creatomateTemplateId": "ib-engine-im302",
+    "title": "IM302 | Assamese Wedding Invitation",
+    "description": "6 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Assamese Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im302-assamese-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-16T12:00:00Z",
+    "updatedAt": "2026-12-16T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im302-assamese-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "86",
+    "slug": "im302-assamese-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception",
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im301",
+    "creatomateTemplateId": "ib-engine-im301",
+    "title": "IM301 | 3D Trending Royal Wedding Invitation",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "3D Trending Royal Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im301-3d-trending-royal-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-16T08:00:00Z",
+    "updatedAt": "2026-12-16T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im301-3d-trending-royal-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "56",
+    "slug": "im301-3d-trending-royal-wedding-invitation",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im300",
+    "creatomateTemplateId": "ib-engine-im300",
+    "title": "IM300 | Bengali Wedding Invitation",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1600,
+    "discountPrice": 799,
+    "keywords": [
+      "Bengali Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im300-bengali-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-16T04:00:00Z",
+    "updatedAt": "2026-12-16T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im300-bengali-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "72",
+    "slug": "im300-bengali-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im299",
+    "creatomateTemplateId": "ib-engine-im299",
+    "title": "IM299 | Sunset Cabana Pool Party Invitation",
+    "description": "Pool Party Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1002ccfbb8b7982a0302",
+            "name": "Pool Party"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Sunset Cabana Pool Party Invitation",
+      "Pool Party",
+      "Pool Party Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im299-sunset-cabana-pool-party-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-16T00:00:00Z",
+    "updatedAt": "2026-12-16T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/pool-party.mp4",
+    "s3JsonUrl": "/templates/custom/im299-sunset-cabana-pool-party-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/pool-party.mp4",
+    "duration": "20",
+    "slug": "im299-sunset-cabana-pool-party-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im298",
+    "creatomateTemplateId": "ib-engine-im298",
+    "title": "IM298 | Tropical Splash Pool Party Invitation",
+    "description": "Pool Party Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1002ccfbb8b7982a0302",
+            "name": "Pool Party"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Tropical Splash Pool Party Invitation",
+      "Pool Party",
+      "Pool Party Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im298-tropical-splash-pool-party-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-15T20:00:00Z",
+    "updatedAt": "2026-12-15T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/pool-party.mp4",
+    "s3JsonUrl": "/templates/custom/im298-tropical-splash-pool-party-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/pool-party.mp4",
+    "duration": "24",
+    "slug": "im298-tropical-splash-pool-party-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im297",
+    "creatomateTemplateId": "ib-engine-im297",
+    "title": "IM297 | Marwari Mayra Ceremony Invitation",
+    "description": "Mayra Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1001ccfbb8b7982a0301",
+            "name": "Mayra Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Marwari Mayra Ceremony Invitation",
+      "Mayra Ceremony",
+      "Mayra Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im297-marwari-mayra-ceremony-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-15T16:00:00Z",
+    "updatedAt": "2026-12-15T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im297-marwari-mayra-ceremony-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "20",
+    "slug": "im297-marwari-mayra-ceremony-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im296",
+    "creatomateTemplateId": "ib-engine-im296",
+    "title": "IM296 | Royal Rajasthani Mayra Ceremony",
+    "description": "Mayra Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1001ccfbb8b7982a0301",
+            "name": "Mayra Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Royal Rajasthani Mayra Ceremony",
+      "Mayra Ceremony",
+      "Mayra Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im296-royal-rajasthani-mayra-ceremony/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-15T12:00:00Z",
+    "updatedAt": "2026-12-15T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im296-royal-rajasthani-mayra-ceremony/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "20",
+    "slug": "im296-royal-rajasthani-mayra-ceremony",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im295",
+    "creatomateTemplateId": "ib-engine-im295",
+    "title": "IM295 | 3D Royal Palace Wedding Invitation",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "3D Royal Palace Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im295-3d-royal-palace-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-15T08:00:00Z",
+    "updatedAt": "2026-12-15T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im295-3d-royal-palace-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "78",
+    "slug": "im295-3d-royal-palace-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im294",
+    "creatomateTemplateId": "ib-engine-im294",
+    "title": "IM294 | Golden Years Retirement Celebration",
+    "description": "With Photo",
+    "category": [
+      {
+        "categoryId": "6a8b200197f4ae52e0d6f801",
+        "categoryName": "Retirement Ceremony",
+        "subcategories": []
+      }
+    ],
+    "price": 800,
+    "discountPrice": 399,
+    "keywords": [
+      "Golden Years Retirement Celebration",
+      "Retirement Ceremony",
+      "Retirement Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im294-golden-years-retirement-celebration/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-15T04:00:00Z",
+    "updatedAt": "2026-12-15T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/midnight-crystal.mp4",
+    "s3JsonUrl": "/templates/custom/im294-golden-years-retirement-celebration/source.json",
+    "s3HDVideoUrl": "/templates/themes/midnight-crystal.mp4",
+    "duration": "26",
+    "slug": "im294-golden-years-retirement-celebration"
+  },
+  {
+    "_id": "custom_ib_im293",
+    "creatomateTemplateId": "ib-engine-im293",
+    "title": "IM293 | Pastel Floral Garden Wedding Invitation",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1600,
+    "discountPrice": 799,
+    "keywords": [
+      "Pastel Floral Garden Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im293-pastel-floral-garden-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-15T00:00:00Z",
+    "updatedAt": "2026-12-15T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/pastel-floral.mp4",
+    "s3JsonUrl": "/templates/custom/im293-pastel-floral-garden-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/pastel-floral.mp4",
+    "duration": "64",
+    "slug": "im293-pastel-floral-garden-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im292",
+    "creatomateTemplateId": "ib-engine-im292",
+    "title": "IM292 | Rajasthani Heritage Haveli Wedding",
+    "description": "6 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Rajasthani Heritage Haveli Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im292-rajasthani-heritage-haveli-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-14T20:00:00Z",
+    "updatedAt": "2026-12-14T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im292-rajasthani-heritage-haveli-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "80",
+    "slug": "im292-rajasthani-heritage-haveli-wedding",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im291",
+    "creatomateTemplateId": "ib-engine-im291",
+    "title": "IM291 | Gujarati Shubh Lagna Wedding Invitation",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1600,
+    "discountPrice": 799,
+    "keywords": [
+      "Gujarati Shubh Lagna Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im291-gujarati-shubh-lagna-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-14T16:00:00Z",
+    "updatedAt": "2026-12-14T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im291-gujarati-shubh-lagna-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "70",
+    "slug": "im291-gujarati-shubh-lagna-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im290",
+    "creatomateTemplateId": "ib-engine-im290",
+    "title": "IM290 | South Indian Temple Silk Wedding",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1400,
+    "discountPrice": 699,
+    "keywords": [
+      "South Indian Temple Silk Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im290-south-indian-temple-silk-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-14T12:00:00Z",
+    "updatedAt": "2026-12-14T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "s3JsonUrl": "/templates/custom/im290-south-indian-temple-silk-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "duration": "60",
+    "slug": "im290-south-indian-temple-silk-wedding",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im289",
+    "creatomateTemplateId": "ib-engine-im289",
+    "title": "IM289 | Punjabi Royal Anand Karaj Invitation",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1400,
+    "discountPrice": 699,
+    "keywords": [
+      "Punjabi Royal Anand Karaj Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im289-punjabi-royal-anand-karaj-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-14T08:00:00Z",
+    "updatedAt": "2026-12-14T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/sikh-royal.mp4",
+    "s3JsonUrl": "/templates/custom/im289-punjabi-royal-anand-karaj-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/sikh-royal.mp4",
+    "duration": "58",
+    "slug": "im289-punjabi-royal-anand-karaj-invitation",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Sangeet",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im288",
+    "creatomateTemplateId": "ib-engine-im288",
+    "title": "IM288 | Kashmiri Wazwan Floral Wedding",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1400,
+    "discountPrice": 699,
+    "keywords": [
+      "Kashmiri Wazwan Floral Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im288-kashmiri-wazwan-floral-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-14T04:00:00Z",
+    "updatedAt": "2026-12-14T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/pastel-floral.mp4",
+    "s3JsonUrl": "/templates/custom/im288-kashmiri-wazwan-floral-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/pastel-floral.mp4",
+    "duration": "54",
+    "slug": "im288-kashmiri-wazwan-floral-wedding",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im287",
+    "creatomateTemplateId": "ib-engine-im287",
+    "title": "IM287 | Rajputana Golden Arch Wedding",
+    "description": "6 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1800,
+    "discountPrice": 899,
+    "keywords": [
+      "Rajputana Golden Arch Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im287-rajputana-golden-arch-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-14T00:00:00Z",
+    "updatedAt": "2026-12-14T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im287-rajputana-golden-arch-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "82",
+    "slug": "im287-rajputana-golden-arch-wedding",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im286",
+    "creatomateTemplateId": "ib-engine-im286",
+    "title": "IM286 | Emerald & Gold Nikah Wedding Invitation",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1300,
+    "discountPrice": 649,
+    "keywords": [
+      "Emerald & Gold Nikah Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im286-emerald-gold-nikah-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-13T20:00:00Z",
+    "updatedAt": "2026-12-13T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/emerald-gold.mp4",
+    "s3JsonUrl": "/templates/custom/im286-emerald-gold-nikah-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/emerald-gold.mp4",
+    "duration": "52",
+    "slug": "im286-emerald-gold-nikah-wedding-invitation",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im285",
+    "creatomateTemplateId": "ib-engine-im285",
+    "title": "IM285 | Ivory Pearl Christian Wedding Invitation",
+    "description": "3 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1200,
+    "discountPrice": 599,
+    "keywords": [
+      "Ivory Pearl Christian Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im285-ivory-pearl-christian-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-13T16:00:00Z",
+    "updatedAt": "2026-12-13T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im285-ivory-pearl-christian-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "48",
+    "slug": "im285-ivory-pearl-christian-wedding-invitation",
+    "functionCount": "3",
+    "functions": [
+      "Wedding",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im284",
+    "creatomateTemplateId": "ib-engine-im284",
+    "title": "IM284 | Udaipur Lake Palace Wedding Invitation",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1600,
+    "discountPrice": 799,
+    "keywords": [
+      "Udaipur Lake Palace Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im284-udaipur-lake-palace-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-13T12:00:00Z",
+    "updatedAt": "2026-12-13T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/krishna-blue.mp4",
+    "s3JsonUrl": "/templates/custom/im284-udaipur-lake-palace-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/krishna-blue.mp4",
+    "duration": "66",
+    "slug": "im284-udaipur-lake-palace-wedding-invitation",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im283",
+    "creatomateTemplateId": "ib-engine-im283",
+    "title": "IM283 | Lotus Pond Botanical Wedding Invitation",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1300,
+    "discountPrice": 649,
+    "keywords": [
+      "Lotus Pond Botanical Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im283-lotus-pond-botanical-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-13T08:00:00Z",
+    "updatedAt": "2026-12-13T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/krishna-blue.mp4",
+    "s3JsonUrl": "/templates/custom/im283-lotus-pond-botanical-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/krishna-blue.mp4",
+    "duration": "54",
+    "slug": "im283-lotus-pond-botanical-wedding-invitation",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im282",
+    "creatomateTemplateId": "ib-engine-im282",
+    "title": "IM282 | Velvet Maroon Royal Wedding Invitation",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1200,
+    "discountPrice": 599,
+    "keywords": [
+      "Velvet Maroon Royal Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im282-velvet-maroon-royal-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-13T04:00:00Z",
+    "updatedAt": "2026-12-13T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im282-velvet-maroon-royal-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "52",
+    "slug": "im282-velvet-maroon-royal-wedding-invitation",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im281",
+    "creatomateTemplateId": "ib-engine-im281",
+    "title": "IM281 | Peacock Mandala Festive Wedding",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1400,
+    "discountPrice": 699,
+    "keywords": [
+      "Peacock Mandala Festive Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im281-peacock-mandala-festive-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-13T00:00:00Z",
+    "updatedAt": "2026-12-13T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/emerald-gold.mp4",
+    "s3JsonUrl": "/templates/custom/im281-peacock-mandala-festive-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/emerald-gold.mp4",
+    "duration": "62",
+    "slug": "im281-peacock-mandala-festive-wedding",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im280",
+    "creatomateTemplateId": "ib-engine-im280",
+    "title": "IM280 | Sunset Beach Destination Wedding",
+    "description": "3 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1200,
+    "discountPrice": 599,
+    "keywords": [
+      "Sunset Beach Destination Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im280-sunset-beach-destination-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-12T20:00:00Z",
+    "updatedAt": "2026-12-12T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/sunset-beach.mp4",
+    "s3JsonUrl": "/templates/custom/im280-sunset-beach-destination-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/sunset-beach.mp4",
+    "duration": "46",
+    "slug": "im280-sunset-beach-destination-wedding",
+    "functionCount": "3",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Sangeet"
+    ]
+  },
+  {
+    "_id": "custom_ib_im279",
+    "creatomateTemplateId": "ib-engine-im279",
+    "title": "IM279 | Minimalist Gold Foil Wedding Invitation",
+    "description": "2 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1000,
+    "discountPrice": 499,
+    "keywords": [
+      "Minimalist Gold Foil Wedding Invitation",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im279-minimalist-gold-foil-wedding-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-12T16:00:00Z",
+    "updatedAt": "2026-12-12T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im279-minimalist-gold-foil-wedding-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "36",
+    "slug": "im279-minimalist-gold-foil-wedding-invitation",
+    "functionCount": "2",
+    "functions": [
+      "Wedding",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im278",
+    "creatomateTemplateId": "ib-engine-im278",
+    "title": "IM278 | Traditional Banarasi Brocade Wedding",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1300,
+    "discountPrice": 649,
+    "keywords": [
+      "Traditional Banarasi Brocade Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im278-traditional-banarasi-brocade-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-12T12:00:00Z",
+    "updatedAt": "2026-12-12T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im278-traditional-banarasi-brocade-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "54",
+    "slug": "im278-traditional-banarasi-brocade-wedding",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Baraat"
+    ]
+  },
+  {
+    "_id": "custom_ib_im277",
+    "creatomateTemplateId": "ib-engine-im277",
+    "title": "IM277 | Vintage Watercolor Arch Wedding",
+    "description": "3 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1100,
+    "discountPrice": 549,
+    "keywords": [
+      "Vintage Watercolor Arch Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im277-vintage-watercolor-arch-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-12T08:00:00Z",
+    "updatedAt": "2026-12-12T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/pastel-floral.mp4",
+    "s3JsonUrl": "/templates/custom/im277-vintage-watercolor-arch-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/pastel-floral.mp4",
+    "duration": "44",
+    "slug": "im277-vintage-watercolor-arch-wedding",
+    "functionCount": "3",
+    "functions": [
+      "Wedding",
+      "Mehendi",
+      "Reception"
+    ]
+  },
+  {
+    "_id": "custom_ib_im276",
+    "creatomateTemplateId": "ib-engine-im276",
+    "title": "IM276 | Royal Baraat Procession Wedding",
+    "description": "5 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1600,
+    "discountPrice": 799,
+    "keywords": [
+      "Royal Baraat Procession Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im276-royal-baraat-procession-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-12T04:00:00Z",
+    "updatedAt": "2026-12-12T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im276-royal-baraat-procession-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "68",
+    "slug": "im276-royal-baraat-procession-wedding",
+    "functionCount": "5+",
+    "functions": [
+      "Wedding",
+      "Haldi",
+      "Mehendi",
+      "Sangeet",
+      "Baraat"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im275",
+    "creatomateTemplateId": "ib-engine-im275",
+    "title": "IM275 | Midnight Crystal Chandelier Wedding",
+    "description": "4 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244473ccfbb8b7982a023d",
+            "name": "Wedding Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 1300,
+    "discountPrice": 649,
+    "keywords": [
+      "Midnight Crystal Chandelier Wedding",
+      "Wedding Invitation",
+      "Wedding Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im275-midnight-crystal-chandelier-wedding/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-12T00:00:00Z",
+    "updatedAt": "2026-12-12T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/midnight-crystal.mp4",
+    "s3JsonUrl": "/templates/custom/im275-midnight-crystal-chandelier-wedding/source.json",
+    "s3HDVideoUrl": "/templates/themes/midnight-crystal.mp4",
+    "duration": "54",
+    "slug": "im275-midnight-crystal-chandelier-wedding",
+    "functionCount": "4",
+    "functions": [
+      "Wedding",
+      "Sangeet",
+      "Baraat",
+      "Reception"
+    ],
+    "isBestSeller": true
+  },
+  {
+    "_id": "custom_ib_im273",
+    "creatomateTemplateId": "ib-engine-im273",
+    "title": "IM273 | Udaipur Lake Boat Save the Date",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244476ccfbb8b7982a023e",
+            "name": "Save The Date"
+          }
+        ]
+      }
+    ],
+    "price": 1000,
+    "discountPrice": 499,
+    "keywords": [
+      "Udaipur Lake Boat Save the Date",
+      "Save The Date",
+      "Save The Date Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im273-udaipur-lake-boat-save-the-date/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-11T20:00:00Z",
+    "updatedAt": "2026-12-11T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/krishna-blue.mp4",
+    "s3JsonUrl": "/templates/custom/im273-udaipur-lake-boat-save-the-date/source.json",
+    "s3HDVideoUrl": "/templates/themes/krishna-blue.mp4",
+    "duration": "28",
+    "slug": "im273-udaipur-lake-boat-save-the-date",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im272",
+    "creatomateTemplateId": "ib-engine-im272",
+    "title": "IM272 | Royal Monogram Gold Save the Date",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244476ccfbb8b7982a023e",
+            "name": "Save The Date"
+          }
+        ]
+      }
+    ],
+    "price": 900,
+    "discountPrice": 449,
+    "keywords": [
+      "Royal Monogram Gold Save the Date",
+      "Save The Date",
+      "Save The Date Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im272-royal-monogram-gold-save-the-date/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-11T16:00:00Z",
+    "updatedAt": "2026-12-11T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im272-royal-monogram-gold-save-the-date/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "25",
+    "slug": "im272-royal-monogram-gold-save-the-date",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im271",
+    "creatomateTemplateId": "ib-engine-im271",
+    "title": "IM271 | Pastel Rose Garden Save the Date",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244476ccfbb8b7982a023e",
+            "name": "Save The Date"
+          }
+        ]
+      }
+    ],
+    "price": 800,
+    "discountPrice": 399,
+    "keywords": [
+      "Pastel Rose Garden Save the Date",
+      "Save The Date",
+      "Save The Date Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im271-pastel-rose-garden-save-the-date/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-11T12:00:00Z",
+    "updatedAt": "2026-12-11T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/pastel-floral.mp4",
+    "s3JsonUrl": "/templates/custom/im271-pastel-rose-garden-save-the-date/source.json",
+    "s3HDVideoUrl": "/templates/themes/pastel-floral.mp4",
+    "duration": "24",
+    "slug": "im271-pastel-rose-garden-save-the-date",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im270",
+    "creatomateTemplateId": "ib-engine-im270",
+    "title": "IM270 | Starry Lantern Night Save the Date",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "69244476ccfbb8b7982a023e",
+            "name": "Save The Date"
+          }
+        ]
+      }
+    ],
+    "price": 900,
+    "discountPrice": 449,
+    "keywords": [
+      "Starry Lantern Night Save the Date",
+      "Save The Date",
+      "Save The Date Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im270-starry-lantern-night-save-the-date/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-11T08:00:00Z",
+    "updatedAt": "2026-12-11T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/midnight-crystal.mp4",
+    "s3JsonUrl": "/templates/custom/im270-starry-lantern-night-save-the-date/source.json",
+    "s3HDVideoUrl": "/templates/themes/midnight-crystal.mp4",
+    "duration": "26",
+    "slug": "im270-starry-lantern-night-save-the-date",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im269",
+    "creatomateTemplateId": "ib-engine-im269",
+    "title": "IM269 | Festive Marigold Mayra Ceremony",
+    "description": "Mayra Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1001ccfbb8b7982a0301",
+            "name": "Mayra Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Festive Marigold Mayra Ceremony",
+      "Mayra Ceremony",
+      "Mayra Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im269-festive-marigold-mayra-ceremony/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-11T04:00:00Z",
+    "updatedAt": "2026-12-11T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "s3JsonUrl": "/templates/custom/im269-festive-marigold-mayra-ceremony/source.json",
+    "s3HDVideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "duration": "22",
+    "slug": "im269-festive-marigold-mayra-ceremony",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im268",
+    "creatomateTemplateId": "ib-engine-im268",
+    "title": "IM268 | Golden Kalash Mayra Invitation",
+    "description": "Mayra Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1001ccfbb8b7982a0301",
+            "name": "Mayra Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Golden Kalash Mayra Invitation",
+      "Mayra Ceremony",
+      "Mayra Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im268-golden-kalash-mayra-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-11T00:00:00Z",
+    "updatedAt": "2026-12-11T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im268-golden-kalash-mayra-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "22",
+    "slug": "im268-golden-kalash-mayra-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im267",
+    "creatomateTemplateId": "ib-engine-im267",
+    "title": "IM267 | Royal Heritage Tilak Ceremony",
+    "description": "Tilak Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a398928ddc80398569f4337",
+            "name": "Tilak Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Royal Heritage Tilak Ceremony",
+      "Tilak Ceremony",
+      "Tilak Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im267-royal-heritage-tilak-ceremony/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-10T20:00:00Z",
+    "updatedAt": "2026-12-10T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im267-royal-heritage-tilak-ceremony/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "24",
+    "slug": "im267-royal-heritage-tilak-ceremony",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im266",
+    "creatomateTemplateId": "ib-engine-im266",
+    "title": "IM266 | Shubh Tilak & Sagai Invitation",
+    "description": "2 functions",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a398928ddc80398569f4337",
+            "name": "Tilak Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 800,
+    "discountPrice": 399,
+    "keywords": [
+      "Shubh Tilak & Sagai Invitation",
+      "Tilak Ceremony",
+      "Tilak Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im266-shubh-tilak-sagai-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-10T16:00:00Z",
+    "updatedAt": "2026-12-10T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im266-shubh-tilak-sagai-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "28",
+    "slug": "im266-shubh-tilak-sagai-invitation",
+    "functionCount": "2",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im265",
+    "creatomateTemplateId": "ib-engine-im265",
+    "title": "IM265 | Boho Floral Pool Party Invitation",
+    "description": "Pool Party Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1002ccfbb8b7982a0302",
+            "name": "Pool Party"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Boho Floral Pool Party Invitation",
+      "Pool Party",
+      "Pool Party Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im265-boho-floral-pool-party-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-10T12:00:00Z",
+    "updatedAt": "2026-12-10T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/sunset-beach.mp4",
+    "s3JsonUrl": "/templates/custom/im265-boho-floral-pool-party-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/sunset-beach.mp4",
+    "duration": "22",
+    "slug": "im265-boho-floral-pool-party-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im264",
+    "creatomateTemplateId": "ib-engine-im264",
+    "title": "IM264 | Summer Cocktail Pool Party",
+    "description": "Pool Party Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1002ccfbb8b7982a0302",
+            "name": "Pool Party"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Summer Cocktail Pool Party",
+      "Pool Party",
+      "Pool Party Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im264-summer-cocktail-pool-party/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-10T08:00:00Z",
+    "updatedAt": "2026-12-10T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/pool-party.mp4",
+    "s3JsonUrl": "/templates/custom/im264-summer-cocktail-pool-party/source.json",
+    "s3HDVideoUrl": "/templates/themes/pool-party.mp4",
+    "duration": "22",
+    "slug": "im264-summer-cocktail-pool-party",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im263",
+    "creatomateTemplateId": "ib-engine-im263",
+    "title": "IM263 | Paithani Silk Gold Varmai Ceremony",
+    "description": "Varmai Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1003ccfbb8b7982a0303",
+            "name": "Varmai Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Paithani Silk Gold Varmai Ceremony",
+      "Varmai Ceremony",
+      "Varmai Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im263-paithani-silk-gold-varmai-ceremony/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-10T04:00:00Z",
+    "updatedAt": "2026-12-10T04:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im263-paithani-silk-gold-varmai-ceremony/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "22",
+    "slug": "im263-paithani-silk-gold-varmai-ceremony",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im262",
+    "creatomateTemplateId": "ib-engine-im262",
+    "title": "IM262 | Peshwai Heritage Varmai Ceremony",
+    "description": "Varmai Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1003ccfbb8b7982a0303",
+            "name": "Varmai Ceremony"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Peshwai Heritage Varmai Ceremony",
+      "Varmai Ceremony",
+      "Varmai Ceremony Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im262-peshwai-heritage-varmai-ceremony/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-10T00:00:00Z",
+    "updatedAt": "2026-12-10T00:00:00Z",
+    "s3VideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "s3JsonUrl": "/templates/custom/im262-peshwai-heritage-varmai-ceremony/source.json",
+    "s3HDVideoUrl": "/templates/themes/rajasthani-festive.mp4",
+    "duration": "22",
+    "slug": "im262-peshwai-heritage-varmai-ceremony",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im261",
+    "creatomateTemplateId": "ib-engine-im261",
+    "title": "IM261 | Golden Turban Sehra Bandi Invitation",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1004ccfbb8b7982a0304",
+            "name": "Sehra Bandi"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Golden Turban Sehra Bandi Invitation",
+      "Sehra Bandi",
+      "Sehra Bandi Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im261-golden-turban-sehra-bandi-invitation/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-09T20:00:00Z",
+    "updatedAt": "2026-12-09T20:00:00Z",
+    "s3VideoUrl": "/templates/themes/ivory-palace.mp4",
+    "s3JsonUrl": "/templates/custom/im261-golden-turban-sehra-bandi-invitation/source.json",
+    "s3HDVideoUrl": "/templates/themes/ivory-palace.mp4",
+    "duration": "22",
+    "slug": "im261-golden-turban-sehra-bandi-invitation",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im260",
+    "creatomateTemplateId": "ib-engine-im260",
+    "title": "IM260 | Regal Courtyard Sehra Bandi",
+    "description": "Wedding",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1004ccfbb8b7982a0304",
+            "name": "Sehra Bandi"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Regal Courtyard Sehra Bandi",
+      "Sehra Bandi",
+      "Sehra Bandi Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im260-regal-courtyard-sehra-bandi/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-09T16:00:00Z",
+    "updatedAt": "2026-12-09T16:00:00Z",
+    "s3VideoUrl": "/templates/themes/royal-maroon.mp4",
+    "s3JsonUrl": "/templates/custom/im260-regal-courtyard-sehra-bandi/source.json",
+    "s3HDVideoUrl": "/templates/themes/royal-maroon.mp4",
+    "duration": "22",
+    "slug": "im260-regal-courtyard-sehra-bandi",
+    "functionCount": "1",
+    "functions": [
+      "Wedding"
+    ]
+  },
+  {
+    "_id": "custom_ib_im259",
+    "creatomateTemplateId": "ib-engine-im259",
+    "title": "IM259 | Divine Bhajan Sandhya Satsang",
+    "description": "Satsang Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1005ccfbb8b7982a0305",
+            "name": "Satsang Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 600,
+    "discountPrice": 299,
+    "keywords": [
+      "Divine Bhajan Sandhya Satsang",
+      "Satsang Invitation",
+      "Satsang Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im259-divine-bhajan-sandhya-satsang/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-09T12:00:00Z",
+    "updatedAt": "2026-12-09T12:00:00Z",
+    "s3VideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "s3JsonUrl": "/templates/custom/im259-divine-bhajan-sandhya-satsang/source.json",
+    "s3HDVideoUrl": "/templates/themes/devotional-saffron.mp4",
+    "duration": "20",
+    "slug": "im259-divine-bhajan-sandhya-satsang",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
+    "_id": "custom_ib_im258",
+    "creatomateTemplateId": "ib-engine-im258",
+    "title": "IM258 | Sukhmani Sahib Path & Satsang",
+    "description": "Satsang Only",
+    "category": [
+      {
+        "categoryId": "69243aa5ccfbb8b7982a0237",
+        "categoryName": "Wedding",
+        "subcategories": [
+          {
+            "_id": "6a8b1005ccfbb8b7982a0305",
+            "name": "Satsang Invitation"
+          }
+        ]
+      }
+    ],
+    "price": 700,
+    "discountPrice": 349,
+    "keywords": [
+      "Sukhmani Sahib Path & Satsang",
+      "Satsang Invitation",
+      "Satsang Invitation Video Invitation",
+      "InviteBazar Original",
+      "Indian Video Invitation",
+      "WhatsApp Video Invite"
+    ],
+    "thumbnailUrl": "/templates/custom/im258-sukhmani-sahib-path-satsang/thumbnail.webp",
+    "status": "published",
+    "previewUrl": null,
+    "createdAt": "2026-12-09T08:00:00Z",
+    "updatedAt": "2026-12-09T08:00:00Z",
+    "s3VideoUrl": "/templates/themes/sikh-royal.mp4",
+    "s3JsonUrl": "/templates/custom/im258-sukhmani-sahib-path-satsang/source.json",
+    "s3HDVideoUrl": "/templates/themes/sikh-royal.mp4",
+    "duration": "22",
+    "slug": "im258-sukhmani-sahib-path-satsang",
+    "functionCount": "1",
+    "functions": [
+      "Other Functions"
+    ]
+  },
+  {
     "_id": "6ac809c026f6d270acd1e47d",
     "creatomateTemplateId": "85ffcc87-ef11-4a04-983d-71a1f77d5405",
     "title": "IM255 | Punjabi Wedding Invitation",
