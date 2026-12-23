@@ -313,6 +313,91 @@ export default function VideoEditor({
   }, [fields]);
 
   // Sync activeSceneIdx when video plays
+  const liveTimeRef = useRef<number>(0);
+
+  const getElementPreviewWindow = (el: {
+    startTime: number;
+    endTime: number;
+    animations: Array<{
+      time: number | "end";
+      duration: number;
+      reversed?: boolean;
+    }>;
+    ancestorTransforms?: Array<{
+      startTime: number;
+      xKeyframes: Array<{ time: number; value: number }>;
+      yKeyframes: Array<{ time: number; value: number }>;
+    }>;
+  }) => {
+    const dur = Math.max(0.2, el.endTime - el.startTime);
+    const enterAnim = el.animations.find((a) => !a.reversed && a.time !== "end");
+    const exitAnim = el.animations.find((a) => a.reversed || a.time === "end");
+
+    const enterOffset =
+      enterAnim && typeof enterAnim.time === "number"
+        ? enterAnim.time + enterAnim.duration
+        : enterAnim
+          ? enterAnim.duration
+          : Math.min(0.6, dur * 0.2);
+
+    let enterDone = el.startTime + enterOffset;
+
+    // Also wait for any ancestor composition entrance slide-in keyframes (e.g., Slide 2 sliding onto canvas)
+    if (el.ancestorTransforms && el.ancestorTransforms.length > 0) {
+      for (const tr of el.ancestorTransforms) {
+        if (tr.xKeyframes.length >= 2) {
+          const firstMoveDone = tr.startTime + tr.xKeyframes[1].time;
+          if (firstMoveDone < el.endTime - 0.5 && firstMoveDone > enterDone) {
+            enterDone = firstMoveDone;
+          }
+        }
+        if (tr.yKeyframes.length >= 2) {
+          const firstMoveDone = tr.startTime + tr.yKeyframes[1].time;
+          if (firstMoveDone < el.endTime - 0.5 && firstMoveDone > enterDone) {
+            enterDone = firstMoveDone;
+          }
+        }
+      }
+    }
+
+    const exitStart = exitAnim
+      ? Math.max(el.startTime + 0.2, el.endTime - exitAnim.duration)
+      : el.endTime;
+
+    const visibleStart = Math.min(
+      el.endTime - 0.15,
+      Math.max(el.startTime + 0.15, enterDone + 0.15)
+    );
+    const visibleEnd = Math.max(visibleStart + 0.05, exitStart - 0.15);
+    const previewTime = Math.min(
+      visibleEnd,
+      Math.max(visibleStart, visibleStart + Math.min(0.35, (visibleEnd - visibleStart) * 0.2))
+    );
+
+    return { visibleStart, visibleEnd, previewTime };
+  };
+
+  const seekToFieldIfNeeded = (fieldId: string, forceSeek = false) => {
+    const targetField = fields.find((f) => f.id === fieldId);
+    if (targetField && typeof targetField.sceneIndex === "number") {
+      setActiveSceneIdx(targetField.sceneIndex);
+    }
+    const matchedEl = renderScript?.elements.find((e) => e.fieldId === fieldId);
+    if (!matchedEl) return;
+
+    const { visibleStart, visibleEnd, previewTime } =
+      getElementPreviewWindow(matchedEl);
+    const nowT = liveTimeRef.current;
+    const isActuallyVisibleNow =
+      nowT >= visibleStart - 0.1 && nowT <= visibleEnd + 0.05;
+
+    if (forceSeek || !isActuallyVisibleNow) {
+      const target = Math.max(0, previewTime);
+      liveTimeRef.current = target;
+      setSeekRequest({ time: target, seq: Date.now() });
+    }
+  };
+
   useEffect(() => {
     if (!isPlaying || scenes.length <= 1) return;
     for (let i = scenes.length - 1; i >= 0; i--) {
@@ -335,24 +420,8 @@ export default function VideoEditor({
       return next;
     });
 
-    // Jump the internal video player directly to this element's active scene window
-    const targetField = fields.find((f) => f.id === fieldId);
-    if (targetField && typeof targetField.sceneIndex === "number") {
-      setActiveSceneIdx(targetField.sceneIndex);
-    }
-    const matchedEl = renderScript?.elements.find((e) => e.fieldId === fieldId);
-    if (matchedEl) {
-      const visibleAlready =
-        currentTime >= matchedEl.startTime + 0.3 &&
-        currentTime <= matchedEl.endTime - 0.3;
-      if (!visibleAlready) {
-        const previewT = Math.min(
-          matchedEl.endTime - 0.35,
-          matchedEl.startTime + Math.min(1.8, (matchedEl.endTime - matchedEl.startTime) * 0.45)
-        );
-        setSeekRequest({ time: Math.max(0, previewT), seq: Date.now() });
-      }
-    }
+    // Jump immediately to a timestamp where this exact field is fully faded in & visible
+    seekToFieldIfNeeded(fieldId, false);
   };
 
   const handleUndo = () => {
@@ -816,6 +885,7 @@ export default function VideoEditor({
                 styleOverrides={styleOverrides}
                 seekRequest={seekRequest}
                 onTimeChange={(t, _d, playing) => {
+                  liveTimeRef.current = t;
                   setCurrentTime(t);
                   setIsPlaying(playing);
                 }}
@@ -1031,32 +1101,7 @@ export default function VideoEditor({
                                 handleFieldChange(field.id, e.target.value)
                               }
                               onFocus={() => {
-                                if (typeof field.sceneIndex === "number") {
-                                  setActiveSceneIdx(field.sceneIndex);
-                                }
-                                const matchedEl = renderScript?.elements.find(
-                                  (e) => e.fieldId === field.id
-                                );
-                                if (matchedEl) {
-                                  const enterAnim = matchedEl.animations.find(
-                                    (a) => !a.reversed && a.time !== "end"
-                                  );
-                                  const enterFinishOffset =
-                                    enterAnim && typeof enterAnim.time === "number"
-                                      ? enterAnim.time + enterAnim.duration + 0.25
-                                      : Math.min(
-                                          1.8,
-                                          (matchedEl.endTime - matchedEl.startTime) * 0.45
-                                        );
-                                  const previewT = Math.min(
-                                    matchedEl.endTime - 0.35,
-                                    matchedEl.startTime + enterFinishOffset
-                                  );
-                                  setSeekRequest({
-                                    time: Math.max(0, previewT),
-                                    seq: Date.now(),
-                                  });
-                                }
+                                seekToFieldIfNeeded(field.id, false);
                               }}
                               rows={Math.min(5, Math.max(1, val.split("\n").length))}
                               autoComplete="off"

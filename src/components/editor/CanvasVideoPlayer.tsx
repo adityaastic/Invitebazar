@@ -107,10 +107,15 @@ export default function CanvasVideoPlayer({
   const posterImgRef = useRef<HTMLImageElement | null>(null);
   const watermarkImgRef = useRef<HTMLImageElement | null>(null);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const lastCleanFrameRef = useRef<HTMLCanvasElement | null>(null);
+  const hasCleanFrameRef = useRef(false);
+  const lastCleanTimeRef = useRef(0);
+  const pendingSeekRef = useRef<number | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
+  const [isSeeking, setIsSeeking] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(script?.duration || fallbackDuration || 25);
@@ -171,6 +176,7 @@ export default function CanvasVideoPlayer({
     }
     const firstPreview = script?.scenes?.[0]?.previewTime;
     if (
+      pendingSeekRef.current === null &&
       firstPreview &&
       firstPreview > 0 &&
       v &&
@@ -181,6 +187,7 @@ export default function CanvasVideoPlayer({
       try {
         v.currentTime = firstPreview;
         setCurrentTime(firstPreview);
+        onTimeChangeRef.current?.(firstPreview, nextDur || durationRef.current, false);
       } catch {
         // ignore if video is not seekable yet
       }
@@ -191,17 +198,29 @@ export default function CanvasVideoPlayer({
   useEffect(() => {
     if (!seekRequest) return;
     const v = videoRef.current;
-    const maxD = v?.duration || durationRef.current || 20;
+    const maxD =
+      (v && Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0) ||
+      durationRef.current ||
+      fallbackDuration ||
+      25;
     const target = Math.max(0, Math.min(maxD - 0.05, seekRequest.time));
     setCurrentTime(target);
+    onTimeChangeRef.current?.(target, maxD, playingRef.current);
+
     if (v && v.readyState >= 1) {
-      try {
-        v.currentTime = target;
-      } catch {
-        // ignore while loading
+      pendingSeekRef.current = null;
+      if (Math.abs(v.currentTime - target) > 0.04) {
+        try {
+          setIsSeeking(true);
+          v.currentTime = target;
+        } catch {
+          pendingSeekRef.current = target;
+        }
       }
+    } else {
+      pendingSeekRef.current = target;
     }
-  }, [seekRequest]);
+  }, [seekRequest, fallbackDuration]);
 
   // Keep mute state synced
   useEffect(() => {
@@ -226,7 +245,31 @@ export default function CanvasVideoPlayer({
         if (ctx) {
           const cw = canvas.width;
           const ch = canvas.height;
-          const t = video ? video.currentTime : 0;
+          const hasDecodedLiveFrame = Boolean(
+            video && video.readyState >= 2 && !video.seeking
+          );
+          const t = hasDecodedLiveFrame
+            ? video!.currentTime
+            : hasCleanFrameRef.current
+              ? lastCleanTimeRef.current
+              : video
+                ? video.currentTime
+                : 0;
+
+          if (hasDecodedLiveFrame && video) {
+            if (!lastCleanFrameRef.current) {
+              const off = document.createElement("canvas");
+              off.width = cw;
+              off.height = ch;
+              lastCleanFrameRef.current = off;
+            }
+            const offCtx = lastCleanFrameRef.current.getContext("2d");
+            if (offCtx) {
+              offCtx.drawImage(video, 0, 0, cw, ch);
+              hasCleanFrameRef.current = true;
+              lastCleanTimeRef.current = video.currentTime;
+            }
+          }
 
           ctx.clearRect(0, 0, cw, ch);
           ctx.fillStyle = "#111111";
@@ -250,9 +293,11 @@ export default function CanvasVideoPlayer({
             ctx.translate(-srcW / 2, -srcH / 2);
           }
 
-          // 2. Draw clean text-free HD background video frame
-          if (video && video.readyState >= 2) {
+          // 2. Draw clean text-free HD background video frame (NEVER flash baked-in poster after clean video loads)
+          if (hasDecodedLiveFrame && video) {
             ctx.drawImage(video, 0, 0, srcW, srcH);
+          } else if (hasCleanFrameRef.current && lastCleanFrameRef.current) {
+            ctx.drawImage(lastCleanFrameRef.current, 0, 0, srcW, srcH);
           } else if (
             posterImgRef.current &&
             posterImgRef.current.complete &&
@@ -262,7 +307,7 @@ export default function CanvasVideoPlayer({
           }
 
           // 3. Composite all active RenderScript elements (animated text, ornaments, uploaded photos)
-          if (sc) {
+          if (sc && (hasDecodedLiveFrame || hasCleanFrameRef.current)) {
             renderScriptFrameToCanvas(
               ctx,
               sc,
@@ -294,7 +339,7 @@ export default function CanvasVideoPlayer({
           }
 
           uiTick++;
-          if (video && (playingRef.current ? uiTick % 4 === 0 : uiTick % 15 === 0)) {
+          if (video && !video.seeking && (playingRef.current ? uiTick % 4 === 0 : uiTick % 15 === 0)) {
             const vidDur =
               Number.isFinite(video.duration) && video.duration > 0
                 ? video.duration
@@ -302,8 +347,8 @@ export default function CanvasVideoPlayer({
             if (Math.abs(vidDur - durationRef.current) > 0.25) {
               setDuration(vidDur);
             }
-            setCurrentTime(t);
-            onTimeChangeRef.current?.(t, vidDur, !video.paused);
+            setCurrentTime(video.currentTime);
+            onTimeChangeRef.current?.(video.currentTime, vidDur, !video.paused);
           }
         }
       }
@@ -348,25 +393,44 @@ export default function CanvasVideoPlayer({
   return (
     <div className="relative mx-auto w-full max-w-[320px]">
       <div className="relative rounded-2xl border border-border/60 overflow-hidden aspect-[9/16] bg-black group shadow-md">
-        {/* Hidden clean HD background video with original AAC music */}
+        {/* Clean HD background video with original AAC music (visually invisible, NOT display:none so paused seeks decode eagerly!) */}
         <video
           ref={videoRef}
           src={cleanVideoUrl}
           playsInline
           preload="auto"
+          aria-hidden="true"
           onLoadStart={() => setIsBuffering(true)}
           onWaiting={() => setIsBuffering(true)}
           onLoadedMetadata={(e) => {
             const d = e.currentTarget.duration;
-            if (d && Number.isFinite(d)) {
-              setDuration(Math.max(d, scriptRef.current?.duration || 0));
+            const resolvedDur =
+              d && Number.isFinite(d)
+                ? Math.max(d, scriptRef.current?.duration || 0)
+                : durationRef.current;
+            if (resolvedDur > 0) {
+              setDuration(resolvedDur);
             }
+
+            if (pendingSeekRef.current !== null) {
+              const target = Math.max(
+                0,
+                Math.min(resolvedDur - 0.05, pendingSeekRef.current)
+              );
+              pendingSeekRef.current = null;
+              e.currentTarget.currentTime = target;
+              setCurrentTime(target);
+              onTimeChangeRef.current?.(target, resolvedDur, !e.currentTarget.paused);
+              return;
+            }
+
             // Jump to first scene preview time so user immediately sees rendered text inside the video
             if (scriptRef.current?.scenes?.[0]) {
               const firstPreview = scriptRef.current.scenes[0].previewTime;
               if (firstPreview > 0 && e.currentTarget.currentTime < 0.2) {
                 e.currentTarget.currentTime = firstPreview;
                 setCurrentTime(firstPreview);
+                onTimeChangeRef.current?.(firstPreview, resolvedDur, false);
               }
             }
           }}
@@ -376,6 +440,21 @@ export default function CanvasVideoPlayer({
               setDuration(Math.max(d, scriptRef.current?.duration || 0));
             }
           }}
+          onSeeking={() => {
+            setIsSeeking(true);
+          }}
+          onSeeked={(e) => {
+            setIsSeeking(false);
+            setIsBuffering(false);
+            setVideoReady(true);
+            const cur = e.currentTarget.currentTime;
+            const d =
+              Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0
+                ? e.currentTarget.duration
+                : durationRef.current;
+            setCurrentTime(cur);
+            onTimeChangeRef.current?.(cur, d, !e.currentTarget.paused);
+          }}
           onLoadedData={() => {
             setVideoReady(true);
             setIsBuffering(false);
@@ -383,6 +462,7 @@ export default function CanvasVideoPlayer({
           onCanPlay={() => {
             setVideoReady(true);
             setIsBuffering(false);
+            setIsSeeking(false);
           }}
           onPlay={() => {
             setIsPlaying(true);
@@ -403,7 +483,7 @@ export default function CanvasVideoPlayer({
           onEnded={() => {
             setIsPlaying(false);
           }}
-          className="hidden"
+          className="pointer-events-none opacity-0 absolute top-0 left-0 w-[2px] h-[2px] -z-10"
         />
 
         {/* Internal Composited Video Canvas (540x960 crisp 9:16) */}
@@ -424,6 +504,14 @@ export default function CanvasVideoPlayer({
             <p className="text-[10px] text-white/75 mt-0.5">
               Caching clean text-free background
             </p>
+          </div>
+        )}
+
+        {/* Subtle seeking badge when jumping across slides while paused */}
+        {videoReady && isSeeking && !isPlaying && (
+          <div className="absolute top-3 left-3 z-30 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-[10px] font-medium text-white pointer-events-none">
+            <Loader2 className="w-3 h-3 animate-spin text-[var(--brand-start)]" />
+            <span>Syncing {formatSeconds(currentTime)}</span>
           </div>
         )}
 
