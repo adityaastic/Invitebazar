@@ -9,14 +9,14 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Last Updated: January 2026 • InviteMaker.in
+            Last Updated: December 2026 • InviteBazar.in
           </p>
         </div>
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#212121]">1. Acceptance of Terms</h2>
           <p>
-            By accessing and using InviteMaker.in, you agree to comply with and be bound by these Terms and Conditions. Our platform enables users to customize digital video invitations and business festival greetings for personal and commercial sharing.
+            By accessing and using InviteBazar.in, you agree to comply with and be bound by these Terms and Conditions. Our platform enables users to customize digital video invitations and business festival greetings for personal and commercial sharing.
           </p>
         </section>
 
@@ -38,8 +38,12 @@ export default function TermsPage() {
           <h2 className="text-lg font-bold text-[#212121]">4. Support &amp; Assistance</h2>
           <p>
             For any technical support with rendering or downloading your video invitation, reach out to{" "}
-            <a href="mailto:support@invitemaker.in" className="text-[#ff5e62] font-semibold hover:underline">
-              support@invitemaker.in
+            <a href="https://wa.me/918737029643" target="_blank" rel="noopener noreferrer" className="text-[#ff5e62] font-semibold hover:underline">
+              WhatsApp (+91 87370 29643)
+            </a>{" "}
+            or{" "}
+            <a href="mailto:adityaastic@gmail.com" className="text-[#ff5e62] font-semibold hover:underline">
+              adityaastic@gmail.com
             </a>
             .
           </p>

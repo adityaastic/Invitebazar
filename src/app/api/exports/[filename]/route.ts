@@ -40,6 +40,22 @@ export async function GET(
         match && match[2]
           ? Math.min(parseInt(match[2], 10), fileSize - 1)
           : fileSize - 1;
+
+      if (
+        Number.isNaN(start) ||
+        Number.isNaN(end) ||
+        start < 0 ||
+        start > end ||
+        start >= fileSize
+      ) {
+        return new NextResponse(null, {
+          status: 416,
+          headers: {
+            "Content-Range": `bytes */${fileSize}`,
+          },
+        });
+      }
+
       const chunkSize = end - start + 1;
       const nodeStream = fs.createReadStream(filePath, { start, end });
       const webStream = Readable.toWeb(nodeStream) as ReadableStream;

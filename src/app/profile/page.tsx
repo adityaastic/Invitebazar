@@ -1,45 +1,72 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { User, Mail, Phone, Save, LogOut, FileText, ShoppingBag } from "lucide-react";
+import {
+  User,
+  Mail,
+  Phone,
+  Save,
+  LogOut,
+  FileText,
+  ShoppingBag,
+  Lock,
+  ArrowRight,
+} from "lucide-react";
 import { useAppStore } from "@/lib/store";
 
 export default function ProfilePage() {
-  const { user, loggedIn, updateProfile, loginWithEmail, logout, drafts, orders, showToast } =
+  const { user, loggedIn, updateProfile, logout, drafts, orders, showToast } =
     useAppStore();
 
-  const fullNameInitial = user
-    ? `${user.firstName} ${user.lastName}`.trim()
-    : "Aarav Sharma";
-  const [name, setName] = useState(fullNameInitial);
-  const [email, setEmail] = useState(user?.email || "demo@invitemaker.in");
-  const [phone, setPhone] = useState(user?.phone || "+91 98765 43210");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setName(`${user.firstName || ""} ${user.lastName || ""}`.trim());
+      setPhone(user.phone || "");
+    }
+  }, [user]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const parts = name.trim().split(" ");
-    if (loggedIn) {
-      updateProfile({
-        firstName: parts[0] || "User",
-        lastName: parts.slice(1).join(" "),
-        email,
-        phone,
-      });
-    } else {
-      loginWithEmail({
-        email,
-        firstName: parts[0] || "User",
-        lastName: parts.slice(1).join(" "),
-        phone,
-      });
-    }
+    if (!loggedIn || !user) return;
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    updateProfile({
+      firstName: parts[0] || user.firstName || "User",
+      lastName: parts.slice(1).join(" "),
+      phone: phone.trim(),
+    });
     showToast("Profile updated successfully!", "success");
   };
 
-  const displayName = user
-    ? `${user.firstName} ${user.lastName}`.trim()
-    : name;
+  if (!loggedIn || !user) {
+    return (
+      <div className="min-h-[75vh] bg-[#f5f5f5] flex items-center justify-center py-12 px-4">
+        <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-10 text-center max-w-md w-full space-y-4">
+          <div className="w-16 h-16 rounded-2xl bg-orange-50 text-[#ff5e62] flex items-center justify-center mx-auto">
+            <Lock className="w-8 h-8" />
+          </div>
+          <h1 className="text-2xl font-bold text-[#212121]">
+            Sign In to View Your Profile
+          </h1>
+          <p className="text-sm text-gray-500 leading-relaxed">
+            Verify your email with a quick 6-digit OTP to manage your InviteBazar account, saved drafts, and HD orders.
+          </p>
+          <Link
+            href="/login?redirect=/profile"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl brand-gradient-bg text-white text-sm font-bold shadow hover:opacity-95 transition-opacity"
+          >
+            Sign In with Email OTP
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const displayName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email;
 
   return (
     <div className="min-h-[75vh] bg-[#f5f5f5] py-10 px-4 sm:px-6 lg:px-8">
@@ -47,27 +74,26 @@ export default function ProfilePage() {
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl brand-gradient-bg text-white flex items-center justify-center text-2xl font-bold shadow">
-              {(displayName || "U").charAt(0).toUpperCase()}
+              {displayName.charAt(0).toUpperCase()}
             </div>
             <div>
               <h1 className="text-2xl font-bold text-[#212121]">
                 {displayName}
               </h1>
               <p className="text-xs sm:text-sm text-gray-500">
-                {user?.email || email} • {loggedIn ? "Verified Account" : "Guest Session"}
+                {user.email} • Verified Account
               </p>
             </div>
           </div>
 
-          {loggedIn && (
-            <button
-              onClick={logout}
-              className="px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              Sign Out
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={logout}
+            className="px-4 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
         </div>
 
         {/* Quick Stats */}
@@ -108,7 +134,7 @@ export default function ProfilePage() {
         {/* Profile Edit Form */}
         <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 sm:p-8">
           <h2 className="text-lg font-bold text-[#212121] mb-4">
-            Account & Delivery Details
+            Account &amp; Delivery Details
           </h2>
           <form onSubmit={handleSave} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -120,23 +146,25 @@ export default function ProfilePage() {
                   <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    placeholder="Enter your full name"
                     className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-[#ff5e62]"
                   />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Email Address
+                  Verified Email Address
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-[#ff5e62]"
+                    value={user.email}
+                    readOnly
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-500 cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -150,6 +178,7 @@ export default function ProfilePage() {
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
                     className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-[#ff5e62]"
                   />
                 </div>
@@ -158,7 +187,7 @@ export default function ProfilePage() {
 
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl brand-gradient-bg text-white text-xs sm:text-sm font-bold shadow hover:opacity-95 transition-opacity inline-flex items-center gap-2"
+              className="px-6 py-3 rounded-xl brand-gradient-bg text-white text-xs sm:text-sm font-bold shadow hover:opacity-95 transition-opacity inline-flex items-center gap-2 cursor-pointer"
             >
               <Save className="w-4 h-4" />
               Save Profile Changes

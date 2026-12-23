@@ -45,6 +45,11 @@ export interface OrderItem {
     phone: string;
   };
   customization: Record<string, string>;
+  styleOverrides?: Record<
+    string,
+    { fontFamily?: string; color?: string; fontSizeScale?: number }
+  >;
+  itemType?: "template" | "bundle";
   status: "completed" | "rendering";
   createdAt: string;
 }
@@ -86,7 +91,12 @@ interface AppStoreContextValue {
   };
   deleteDraft: (draftId: string) => void;
   orders: OrderItem[];
-  createOrder: (order: Omit<OrderItem, "_id" | "orderSlug" | "createdAt" | "status">) => OrderItem;
+  createOrder: (
+    order: Omit<OrderItem, "_id" | "orderSlug" | "createdAt" | "status"> & {
+      _id?: string;
+      orderSlug?: string;
+    }
+  ) => OrderItem;
   currentlyPlayingVideoId: string | null;
   setCurrentlyPlayingVideoId: (id: string | null) => void;
   showToast: (message: string, type?: ToastMessage["type"]) => void;
@@ -266,16 +276,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const createOrder = useCallback(
-    (orderData: Omit<OrderItem, "_id" | "orderSlug" | "createdAt" | "status">) => {
-      const id = `ORD-${Date.now().toString().slice(-6)}`;
+    (
+      orderData: Omit<OrderItem, "_id" | "orderSlug" | "createdAt" | "status"> & {
+        _id?: string;
+        orderSlug?: string;
+      }
+    ) => {
+      const id = orderData._id || orderData.orderSlug || `ORD-${Date.now().toString().slice(-6)}`;
+      const slug = orderData.orderSlug || id;
       const newOrder: OrderItem = {
         ...orderData,
         _id: id,
-        orderSlug: id.toLowerCase(),
+        orderSlug: slug,
         status: "completed",
         createdAt: new Date().toISOString(),
       };
       setOrders((prev) => {
+        if (prev.some((o) => o._id === id || o.orderSlug === slug)) {
+          return prev;
+        }
         const next = [newOrder, ...prev];
         try {
           localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(next));

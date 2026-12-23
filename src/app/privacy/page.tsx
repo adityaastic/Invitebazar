@@ -9,14 +9,14 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Last Updated: January 2026 • InviteMaker.in
+            Last Updated: December 2026 • InviteBazar.in
           </p>
         </div>
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#212121]">1. Information We Collect</h2>
           <p>
-            When you create or customize an invitation on InviteMaker.in, we collect the information you voluntarily provide—such as your name, email address, phone number, event details (bride/groom names, event dates, venue addresses), and personal photographs uploaded for template customization.
+            When you create or customize an invitation on InviteBazar.in, we collect the information you voluntarily provide—such as your name, email address, phone number, event details (bride/groom names, event dates, venue addresses), and personal photographs uploaded for template customization.
           </p>
         </section>
 
@@ -30,7 +30,7 @@ export default function PrivacyPolicyPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#212121]">3. Data Security & Payment Processing</h2>
           <p>
-            All payments on InviteMaker.in are processed through secure, PCI-DSS compliant payment gateways (Razorpay / Cashfree). We do not store your credit/debit card numbers or UPI PINs on our servers.
+            All payments on InviteBazar.in are processed through secure, PCI-DSS compliant payment gateways (Dodo Payments). We do not store your credit/debit card numbers or UPI PINs on our servers.
           </p>
         </section>
 
@@ -38,8 +38,12 @@ export default function PrivacyPolicyPage() {
           <h2 className="text-lg font-bold text-[#212121]">4. Contact Us</h2>
           <p>
             If you have any questions about this Privacy Policy or wish to request deletion of your saved drafts and uploaded media, please contact us at{" "}
-            <a href="mailto:support@invitemaker.in" className="text-[#ff5e62] font-semibold hover:underline">
-              support@invitemaker.in
+            <a href="https://wa.me/918737029643" target="_blank" rel="noopener noreferrer" className="text-[#ff5e62] font-semibold hover:underline">
+              WhatsApp (+91 87370 29643)
+            </a>{" "}
+            or email{" "}
+            <a href="mailto:adityaastic@gmail.com" className="text-[#ff5e62] font-semibold hover:underline">
+              adityaastic@gmail.com
             </a>
             .
           </p>

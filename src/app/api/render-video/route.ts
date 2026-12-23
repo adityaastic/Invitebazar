@@ -54,35 +54,45 @@ export async function POST(req: Request) {
     );
 
     const scriptPath = path.join(process.cwd(), "scripts", "render_invitation.py");
+    const scriptArgs = [
+      scriptPath,
+      "--source",
+      sourcePath,
+      "--video",
+      videoPath,
+      "--payload",
+      payloadPath,
+      "--fonts-dir",
+      dirs.fonts,
+      "--out",
+      outPath,
+    ];
 
-    const { code, stderr } = await new Promise<{ code: number | null; stderr: string }>(
-      (resolve) => {
-        const child = spawn("python", [
-          scriptPath,
-          "--source",
-          sourcePath,
-          "--video",
-          videoPath,
-          "--payload",
-          payloadPath,
-          "--fonts-dir",
-          dirs.fonts,
-          "--out",
-          outPath,
-        ]);
+    const runPython = (bin: string) =>
+      new Promise<{ code: number | null; stderr: string; enoent?: boolean }>(
+        (resolve) => {
+          const child = spawn(bin, scriptArgs);
+          let errOut = "";
+          child.stderr.on("data", (d) => {
+            errOut += d.toString();
+          });
+          child.on("error", (err: NodeJS.ErrnoException) => {
+            resolve({ code: -1, stderr: err.message, enoent: err.code === "ENOENT" });
+          });
+          child.on("close", (exitCode) => {
+            resolve({ code: exitCode, stderr: errOut });
+          });
+        }
+      );
 
-        let errOut = "";
-        child.stderr.on("data", (d) => {
-          errOut += d.toString();
-        });
-        child.on("error", (err) => {
-          resolve({ code: -1, stderr: err.message });
-        });
-        child.on("close", (exitCode) => {
-          resolve({ code: exitCode, stderr: errOut });
-        });
-      }
-    );
+    const primaryBin =
+      process.env.PYTHON_BIN?.trim() ||
+      (process.platform === "win32" ? "python" : "python3");
+    let result = await runPython(primaryBin);
+    if (result.enoent && primaryBin !== "python") {
+      result = await runPython("python");
+    }
+    const { code, stderr } = result;
 
     try {
       if (fs.existsSync(payloadPath)) fs.unlinkSync(payloadPath);

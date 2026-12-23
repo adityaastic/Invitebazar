@@ -79,7 +79,7 @@ export default function HeroSection() {
               <button
                 type="button"
                 onClick={() => setHowToOpen(true)}
-                aria-label="How to use Invite Maker"
+                aria-label="How to use InviteBazar"
                 className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 md:px-8 py-2 sm:py-2.5 md:py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 text-white font-semibold text-sm sm:text-base cursor-pointer"
                 style={{
                   background:
@@ -105,7 +105,7 @@ export default function HeroSection() {
           }}
           role="dialog"
           aria-modal="true"
-          aria-label="How to use Invite Maker"
+          aria-label="How to use InviteBazar"
           onClick={() => setHowToOpen(false)}
         >
           <div

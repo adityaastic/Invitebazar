@@ -17,7 +17,7 @@ export default function BlogListingPage() {
         <div className="text-center mb-12">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-50 text-[#ff5e62] text-xs font-bold uppercase tracking-wider mb-3">
             <BookOpen className="w-3.5 h-3.5" />
-            InviteMaker Blog & Guides
+            InviteBazar Blog &amp; Guides
           </span>
           <h1 className="text-3xl sm:text-5xl font-bold text-[#212121]">
             Invitation Ideas, Wordings &{" "}

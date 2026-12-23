@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   ArrowLeft,
@@ -75,6 +75,8 @@ export default function VideoEditor({
   initialDraftId,
 }: VideoEditorProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const autoSavedRef = useRef(false);
   const {
     user,
     loggedIn,
@@ -579,6 +581,17 @@ export default function VideoEditor({
     showToast("Draft saved successfully!", "success");
   };
 
+  // Auto-save draft when redirected back from /login?redirect=...autoSaveDraft=true
+  useEffect(() => {
+    if (autoSavedRef.current) return;
+    if (searchParams.get("autoSaveDraft") !== "true") return;
+    if (!loggedIn || loadingSource || fields.length === 0) return;
+    autoSavedRef.current = true;
+    handleSaveDraftClick();
+    router.replace(`/template/${template.slug}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loggedIn, loadingSource, fields.length, searchParams, template.slug]);
+
   // Validate Coupon
   const handleValidateCoupon = () => {
     const code = couponCode.trim().toUpperCase();
@@ -613,13 +626,6 @@ export default function VideoEditor({
       setCouponValid(true);
       setCouponError("");
       showToast("Coupon applied! You save ₹100", "success");
-    } else if (code === "FREE100") {
-      setCouponDiscountType("percentage");
-      setCouponDiscountValue(100);
-      setCouponDiscount(effectivePrice);
-      setCouponValid(true);
-      setCouponError("");
-      showToast("Coupon applied! 100% Free Download unlocked", "success");
     } else {
       setCouponValid(false);
       setCouponDiscount(0);

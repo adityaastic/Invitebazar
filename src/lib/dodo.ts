@@ -69,7 +69,7 @@ export function computeServerCouponDiscount(
   } else if (code === "FLAT100") {
     discountInr = Math.min(subtotalInr, 100);
     valid = true;
-  } else if (code === "FREE100") {
+  } else if (code === "FREE100" && getDodoEnvironment() !== "live_mode") {
     discountInr = subtotalInr;
     valid = true;
   }

@@ -22,11 +22,22 @@ export default function ContactPage() {
     }
     setSubmitting(true);
     try {
-      await fetch("/api/contact", {
+      const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, phone, subject, message }),
       });
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        message?: string;
+      };
+      if (!res.ok || !data.success) {
+        showToast(
+          data.message || "Could not send message right now. Please try again.",
+          "error"
+        );
+        return;
+      }
       setSubmitted(true);
       showToast("Your message has been sent! We'll get back to you within 24 hours.", "success");
     } catch {
@@ -45,7 +56,7 @@ export default function ContactPage() {
             We&apos;re Here To Help
           </span>
           <h1 className="text-3xl sm:text-5xl font-bold text-[#212121]">
-            Contact <span className="brand-gradient-text">InviteMaker</span>
+            Contact <span className="brand-gradient-text">InviteBazar</span>
           </h1>
           <p className="text-gray-600 text-sm sm:text-base mt-2 max-w-xl mx-auto">
             Have a question about customizing a template, bulk wedding invites, or need help with an order? Reach out to our team anytime.
@@ -64,10 +75,10 @@ export default function ContactPage() {
                 For order queries, custom template requests, and technical assistance:
               </p>
               <a
-                href="mailto:support@invitemaker.in"
+                href="mailto:adityaastic@gmail.com"
                 className="text-sm font-bold text-[#ff5e62] hover:underline"
               >
-                support@invitemaker.in
+                adityaastic@gmail.com
               </a>
             </div>
 

@@ -139,6 +139,9 @@ function PaymentResponseContent() {
     );
     if (!alreadyStored) {
       createOrder({
+        _id: order.orderId,
+        orderSlug: order.orderId,
+        itemType: order.itemType,
         templateId: order.templateId,
         templateSlug: order.templateSlug,
         templateTitle: order.templateTitle,
@@ -150,6 +153,7 @@ function PaymentResponseContent() {
         couponCode: order.couponCode,
         customer: order.customer,
         customization: order.customization,
+        styleOverrides: order.styleOverrides,
       });
     }
   }, [verifyState, order, orders, createOrder, downloadUrl]);

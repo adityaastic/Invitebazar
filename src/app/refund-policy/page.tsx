@@ -9,14 +9,14 @@ export default function RefundPolicyPage() {
             Refund &amp; Cancellation Policy
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Last Updated: January 2026 • InviteMaker.in
+            Last Updated: December 2026 • InviteBazar.in
           </p>
         </div>
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#212121]">1. Digital Product Nature</h2>
           <p>
-            Because InviteMaker.in provides instant digital video invitations and downloadable Full HD files, all users are provided a free watermarked live preview before payment to inspect the design, music, and text alignment.
+            Because InviteBazar.in provides instant digital video invitations and downloadable Full HD files, all users are provided a free watermarked live preview before payment to inspect the design, music, and text alignment.
           </p>
         </section>
 
@@ -30,9 +30,13 @@ export default function RefundPolicyPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-[#212121]">3. How to Request a Refund</h2>
           <p>
-            Please email{" "}
-            <a href="mailto:support@invitemaker.in" className="text-[#ff5e62] font-semibold hover:underline">
-              support@invitemaker.in
+            Please reach out on{" "}
+            <a href="https://wa.me/918737029643" target="_blank" rel="noopener noreferrer" className="text-[#ff5e62] font-semibold hover:underline">
+              WhatsApp (+91 87370 29643)
+            </a>{" "}
+            or email{" "}
+            <a href="mailto:adityaastic@gmail.com" className="text-[#ff5e62] font-semibold hover:underline">
+              adityaastic@gmail.com
             </a>{" "}
             with your Order ID and registered email address within 48 hours of purchase.
           </p>

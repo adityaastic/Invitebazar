@@ -1,5 +1,7 @@
 import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Clock, Sparkles } from "lucide-react";
 import { BLOG_POSTS } from "@/lib/constants";
 
@@ -7,9 +9,26 @@ interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
+export async function generateMetadata({
+  params,
+}: BlogPostPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = BLOG_POSTS.find((p) => p.slug === slug);
+  if (!post) {
+    return { title: "Article Not Found | InviteBazar" };
+  }
+  return {
+    title: `${post.title} | InviteBazar Blog`,
+    description: post.excerpt,
+  };
+}
+
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
-  const post = BLOG_POSTS.find((p) => p.slug === slug) || BLOG_POSTS[0];
+  const post = BLOG_POSTS.find((p) => p.slug === slug);
+  if (!post) {
+    notFound();
+  }
 
   return (
     <div className="min-h-screen bg-[#f5f5f5] py-10 px-4 sm:px-6 lg:px-8">
@@ -64,7 +83,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 Ready to Create Your Own Video Invitation?
               </h3>
               <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-                Choose from 155+ handcrafted Full HD templates and customize in 3 simple steps.
+                Choose from 210+ handcrafted Full HD templates and customize in 3 simple steps.
               </p>
             </div>
             <Link

@@ -146,3 +146,60 @@ export async function sendOtpEmail(params: {
     html,
   });
 }
+
+export async function sendContactInquiryEmail(params: {
+  name: string;
+  email: string;
+  phone?: string;
+  subject?: string;
+  message: string;
+  ticketId: string;
+}): Promise<void> {
+  const cfg = getSmtpConfig();
+  const transporter = getTransporter();
+  const toAddress = process.env.CONTACT_TO_EMAIL?.trim() || cfg.user;
+  const safeSubject = (params.subject || "General Inquiry").trim();
+
+  const escapeHtml = (s: string) =>
+    s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const html = `
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #eee;border-radius:16px;overflow:hidden;">
+  <div style="background:linear-gradient(135deg,#ff9966,#ff5e62);color:#fff;padding:20px 24px;">
+    <div style="font-size:18px;font-weight:700;">New Contact Inquiry — InviteBazar</div>
+    <div style="font-size:12px;opacity:0.9;margin-top:4px;">Ticket #${escapeHtml(params.ticketId)}</div>
+  </div>
+  <div style="padding:24px;color:#222;font-size:14px;line-height:1.6;">
+    <p style="margin:0 0 8px 0;"><strong>Name:</strong> ${escapeHtml(params.name)}</p>
+    <p style="margin:0 0 8px 0;"><strong>Email:</strong> ${escapeHtml(params.email)}</p>
+    ${params.phone ? `<p style="margin:0 0 8px 0;"><strong>Phone / WhatsApp:</strong> ${escapeHtml(params.phone)}</p>` : ""}
+    <p style="margin:0 0 16px 0;"><strong>Topic:</strong> ${escapeHtml(safeSubject)}</p>
+    <div style="background:#f9f9f9;border-left:4px solid #ff5e62;padding:14px 16px;border-radius:8px;white-space:pre-wrap;">${escapeHtml(params.message)}</div>
+  </div>
+</div>`.trim();
+
+  const text = [
+    `New InviteBazar Contact Inquiry (${params.ticketId})`,
+    `Name: ${params.name}`,
+    `Email: ${params.email}`,
+    params.phone ? `Phone: ${params.phone}` : "",
+    `Topic: ${safeSubject}`,
+    "",
+    params.message,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  await transporter.sendMail({
+    from: cfg.from,
+    to: toAddress,
+    replyTo: params.email,
+    subject: `[InviteBazar Inquiry] ${safeSubject} — ${params.name}`,
+    text,
+    html,
+  });
+}

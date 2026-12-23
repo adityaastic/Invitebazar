@@ -8,15 +8,15 @@ interface SeoSectionProps {
   faqs?: { question: string; answer: string }[];
 }
 
-const DEFAULT_HEADING = "Create Custom Video Invitations Online with Invite Maker";
+const DEFAULT_HEADING = "Create Custom Video Invitations Online with InviteBazar";
 const DEFAULT_PARAGRAPHS = [
-  "Invite Maker makes it effortless to design studio-quality digital video invitations for every Indian celebration. Whether you are planning a grand Punjabi Anand Karaj, a traditional Hindu wedding, a Ring Ceremony, a Baby Shower (Godh Bharai), a Naming Ceremony (Namkaran), a 1st Birthday Party, or a Griha Pravesh housewarming, our curated collection of 9:16 vertical HD templates helps you invite guests in style.",
+  "InviteBazar makes it effortless to design studio-quality digital video invitations for every Indian celebration. Whether you are planning a grand Punjabi Anand Karaj, a traditional Hindu wedding, a Ring Ceremony, a Baby Shower (Godh Bharai), a Naming Ceremony (Namkaran), a 1st Birthday Party, or a Griha Pravesh housewarming, our curated collection of 9:16 vertical HD templates helps you invite guests in style.",
   "With our 'Edit First, Pay Later' live preview editor, you can customize couple names, parent blessings, multi-function schedules (Haldi, Mehendi, Sangeet, Baraat, Wedding, Reception), venue addresses, and personal photos directly in your browser. See every change in real time before paying, and download your watermark-free Full HD MP4 video ready to share on WhatsApp, Instagram, and email.",
 ];
 
 const DEFAULT_SEO_FAQS = [
   {
-    question: "How do I share my Invite Maker video on WhatsApp?",
+    question: "How do I share my InviteBazar video on WhatsApp?",
     answer:
       "Once downloaded, your invitation is saved as a standard 1080×1920 Full HD MP4 file. You can attach and forward it directly in WhatsApp chats, broadcast lists, or family groups with one tap.",
   },
@@ -28,7 +28,7 @@ const DEFAULT_SEO_FAQS = [
   {
     question: "Are song changes and slide adjustments included?",
     answer:
-      "Every purchase includes free background song change, removing unwanted slides, and rearranging ceremony order via our Instagram support (@invitemaker.in).",
+      "Every purchase includes free background song change, removing unwanted slides, and rearranging ceremony order via our WhatsApp support (+91 87370 29643).",
   },
 ];
 

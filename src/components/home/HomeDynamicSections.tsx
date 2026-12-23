@@ -491,7 +491,7 @@ export default function HomeDynamicSections() {
         </div>
       </section>
 
-      {/* Why InviteMaker (5-circle staggered layout on desktop + carousel on mobile) */}
+      {/* Why InviteBazar (5-circle staggered layout on desktop + carousel on mobile) */}
       <section className="w-full py-4 sm:py-6">
         <div className="px-4 sm:px-6 max-w-[1400px] mx-auto">
           <div className="text-center mb-6 sm:mb-8">
@@ -503,7 +503,7 @@ export default function HomeDynamicSections() {
               }}
             >
               Why{" "}
-              <span style={{ color: "var(--brand-end)" }}>InviteMaker</span>
+              <span style={{ color: "var(--brand-end)" }}>InviteBazar</span>
             </h2>
           </div>
 
