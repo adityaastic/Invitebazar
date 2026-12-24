@@ -3,13 +3,15 @@ import { NextResponse } from "next/server";
 import { findTemplateBySlugOrId } from "@/lib/catalog";
 import { FESTIVAL_BUNDLES_DATA } from "@/lib/constants";
 import {
-  computeServerCouponDiscount,
+  computeServerCouponDiscountDb,
   getAppBaseUrl,
   getDodoClient,
   getDodoEnvironment,
   isDodoConfigured,
   resolveDodoProductForPrice,
 } from "@/lib/dodo";
+import { connectToDatabase } from "@/lib/mongodb";
+import { TemplateModel } from "@/models";
 import { createServerOrder, updateServerOrder } from "@/lib/order-store";
 
 interface CheckoutRequestBody {
@@ -98,9 +100,27 @@ export async function POST(request: Request) {
         template.discountPrice && template.discountPrice > 0
           ? template.discountPrice
           : template.price;
+
+      // Prefer live MongoDB price override if present (supports future Admin Panel edits without redeploy)
+      try {
+        const conn = await connectToDatabase();
+        if (conn) {
+          const dbTpl = await TemplateModel.findOne({
+            $or: [{ templateId: template._id }, { slug: template.slug }],
+          }).lean();
+          if (dbTpl) {
+            subtotalInr =
+              dbTpl.discountPrice && dbTpl.discountPrice > 0
+                ? dbTpl.discountPrice
+                : dbTpl.price;
+          }
+        }
+      } catch {
+        // fallback to static catalog price
+      }
     }
 
-    const coupon = computeServerCouponDiscount(subtotalInr, body.couponCode);
+    const coupon = await computeServerCouponDiscountDb(subtotalInr, body.couponCode);
     const orderId = `IB-${Date.now().toString(36).toUpperCase()}-${crypto
       .randomBytes(3)
       .toString("hex")
@@ -109,9 +129,9 @@ export async function POST(request: Request) {
     const exportFormat: "video" | "png" =
       body.exportFormat === "png" ? "png" : "video";
 
-    // Free coupon (e.g. FREE100): mark paid immediately on server without redirecting
+    // Free coupon (e.g. FREE100 in test_mode): mark paid immediately on server without redirecting
     if (coupon.finalAmountInr <= 0) {
-      const freeOrder = createServerOrder({
+      const freeOrder = await createServerOrder({
         orderId,
         itemType,
         templateId: itemId,
@@ -156,7 +176,7 @@ export async function POST(request: Request) {
       itemSlug,
     });
 
-    createServerOrder({
+    await createServerOrder({
       orderId,
       itemType,
       templateId: itemId,
@@ -222,7 +242,7 @@ export async function POST(request: Request) {
       return_url: returnUrl,
     });
 
-    updateServerOrder(orderId, {
+    await updateServerOrder(orderId, {
       dodoSessionId: session.session_id,
     });
 

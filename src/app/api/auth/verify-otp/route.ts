@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = upsertAuthUser({
+    const user = await upsertAuthUser({
       email: verification.email,
       name: body.name || verification.name,
       phone: body.phone || verification.phone,

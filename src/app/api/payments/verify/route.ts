@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 /**
  * Authoritative server-side payment verification.
  * Never trusts return_url query parameters (`status=succeeded`) as proof of payment —
- * reads verified webhook state in order-store, or verifies directly against Dodo API.
+ * reads verified webhook state in MongoDB/order-store, or verifies directly against Dodo API.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -20,8 +20,8 @@ export async function GET(request: Request) {
   const paymentId = (searchParams.get("payment_id") || "").trim();
 
   let order =
-    (orderId ? getServerOrder(orderId) : null) ||
-    findServerOrderBySessionOrPayment({ paymentId });
+    (orderId ? await getServerOrder(orderId) : null) ||
+    (await findServerOrderBySessionOrPayment({ paymentId }));
 
   if (!order) {
     return NextResponse.json(
@@ -50,23 +50,23 @@ export async function GET(request: Request) {
 
         if (payStatus === "succeeded") {
           order =
-            updateServerOrder(order.orderId, {
+            (await updateServerOrder(order.orderId, {
               status: "paid",
               paidAt: new Date().toISOString(),
               ...(resolvedPayId ? { dodoPaymentId: resolvedPayId } : {}),
-            }) || order;
+            })) || order;
         } else if (payStatus === "failed") {
           order =
-            updateServerOrder(order.orderId, {
+            (await updateServerOrder(order.orderId, {
               status: "failed",
               ...(resolvedPayId ? { dodoPaymentId: resolvedPayId } : {}),
-            }) || order;
+            })) || order;
         } else if (payStatus === "cancelled") {
           order =
-            updateServerOrder(order.orderId, {
+            (await updateServerOrder(order.orderId, {
               status: "cancelled",
               ...(resolvedPayId ? { dodoPaymentId: resolvedPayId } : {}),
-            }) || order;
+            })) || order;
         }
       } else if (paymentId) {
         // 2. Fallback: verify payment directly and check metadata.order_id match
@@ -76,18 +76,18 @@ export async function GET(request: Request) {
           const payStatus = String(payment.status || "").toLowerCase();
           if (payStatus === "succeeded") {
             order =
-              updateServerOrder(order.orderId, {
+              (await updateServerOrder(order.orderId, {
                 status: "paid",
                 paidAt: new Date().toISOString(),
                 dodoPaymentId: payment.payment_id,
                 dodoCustomerId: payment.customer?.customer_id,
-              }) || order;
+              })) || order;
           } else if (payStatus === "failed") {
             order =
-              updateServerOrder(order.orderId, {
+              (await updateServerOrder(order.orderId, {
                 status: "failed",
                 dodoPaymentId: payment.payment_id,
-              }) || order;
+              })) || order;
           }
         }
       }

@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { connectToDatabase } from "@/lib/mongodb";
+import { UserModel } from "@/models";
 
 export const SESSION_COOKIE_NAME = "invitebazar_session";
 export const OTP_TTL_SECONDS = 600; // 10 minutes
@@ -244,15 +246,118 @@ function writeUsersStore(users: Record<string, StoredAuthUser>): void {
   }
 }
 
-export function upsertAuthUser(params: {
+export async function findAuthUserByEmail(
+  emailRaw: string
+): Promise<AuthUserProfile | null> {
+  const email = normalizeEmail(emailRaw);
+  if (!email) return null;
+
+  try {
+    const conn = await connectToDatabase();
+    if (conn) {
+      const doc = await UserModel.findOne({ email }).lean();
+      if (doc) {
+        return {
+          _id: doc.uid,
+          uid: doc.uid,
+          email: doc.email,
+          firstName: doc.firstName,
+          lastName: doc.lastName || "",
+          phone: doc.phone || "",
+          role: doc.role === "admin" ? "admin" : "user",
+        };
+      }
+      return null;
+    }
+  } catch (err) {
+    console.warn("[auth] MongoDB findAuthUserByEmail fallback:", err);
+  }
+
+  const store = readUsersStore();
+  const existing = store[email];
+  if (!existing) return null;
+  return {
+    _id: existing._id,
+    uid: existing.uid,
+    email: existing.email,
+    firstName: existing.firstName,
+    lastName: existing.lastName,
+    phone: existing.phone,
+    role: existing.role,
+  };
+}
+
+export async function updateAuthUserProfile(
+  emailRaw: string,
+  patch: { firstName?: string; lastName?: string; phone?: string }
+): Promise<AuthUserProfile | null> {
+  const email = normalizeEmail(emailRaw);
+  if (!email) return null;
+
+  try {
+    const conn = await connectToDatabase();
+    if (conn) {
+      const updateFields: Record<string, string> = {};
+      if (typeof patch.firstName === "string" && patch.firstName.trim()) {
+        updateFields.firstName = patch.firstName.trim().slice(0, 80);
+      }
+      if (typeof patch.lastName === "string") {
+        updateFields.lastName = patch.lastName.trim().slice(0, 80);
+      }
+      if (typeof patch.phone === "string") {
+        updateFields.phone = patch.phone.trim().slice(0, 30);
+      }
+
+      const doc = await UserModel.findOneAndUpdate(
+        { email },
+        { $set: updateFields },
+        { new: true }
+      ).lean();
+
+      if (doc) {
+        return {
+          _id: doc.uid,
+          uid: doc.uid,
+          email: doc.email,
+          firstName: doc.firstName,
+          lastName: doc.lastName || "",
+          phone: doc.phone || "",
+          role: doc.role === "admin" ? "admin" : "user",
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("[auth] MongoDB updateAuthUserProfile fallback:", err);
+  }
+
+  const store = readUsersStore();
+  const existing = store[email];
+  if (!existing) return null;
+  const updated: StoredAuthUser = {
+    ...existing,
+    firstName: patch.firstName?.trim() || existing.firstName,
+    lastName: patch.lastName !== undefined ? patch.lastName.trim() : existing.lastName,
+    phone: patch.phone !== undefined ? patch.phone.trim() : existing.phone,
+  };
+  store[email] = updated;
+  writeUsersStore(store);
+  return {
+    _id: updated._id,
+    uid: updated.uid,
+    email: updated.email,
+    firstName: updated.firstName,
+    lastName: updated.lastName,
+    phone: updated.phone,
+    role: updated.role,
+  };
+}
+
+export async function upsertAuthUser(params: {
   email: string;
   name?: string;
   phone?: string;
-}): AuthUserProfile {
+}): Promise<AuthUserProfile> {
   const email = normalizeEmail(params.email);
-  const store = readUsersStore();
-  const existing = store[email];
-
   const nameClean = params.name?.trim() || "";
   const nameParts = nameClean ? nameClean.split(/\s+/) : [];
   const defaultFirst =
@@ -260,10 +365,66 @@ export function upsertAuthUser(params: {
       .replace(/[._-]+/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase())
       .split(" ")[0] || "User";
-
   const idHash = crypto.createHash("sha256").update(email).digest("hex").slice(0, 12);
-  const uid = existing?.uid || `usr_${idHash}`;
+  const generatedUid = `usr_${idHash}`;
 
+  const adminEmail = normalizeEmail(
+    process.env.ADMIN_EMAIL || process.env.SMTP_USER || ""
+  );
+  const isAdminEmail = Boolean(adminEmail && email === adminEmail);
+
+  try {
+    const conn = await connectToDatabase();
+    if (conn) {
+      const existing = await UserModel.findOne({ email }).lean();
+      const firstName = nameParts[0] || existing?.firstName || defaultFirst;
+      const lastName =
+        nameParts.length > 1
+          ? nameParts.slice(1).join(" ")
+          : nameClean
+            ? ""
+            : existing?.lastName || "";
+      const phone = params.phone?.trim() || existing?.phone || "";
+      const role: "user" | "admin" =
+        existing?.role === "admin" || isAdminEmail ? "admin" : "user";
+
+      const doc = await UserModel.findOneAndUpdate(
+        { email },
+        {
+          $set: {
+            firstName,
+            lastName,
+            phone,
+            role,
+            lastLoginAt: new Date(),
+          },
+          $setOnInsert: {
+            uid: generatedUid,
+            email,
+          },
+        },
+        { upsert: true, new: true }
+      ).lean();
+
+      if (doc) {
+        return {
+          _id: doc.uid,
+          uid: doc.uid,
+          email: doc.email,
+          firstName: doc.firstName,
+          lastName: doc.lastName || "",
+          phone: doc.phone || "",
+          role: doc.role === "admin" ? "admin" : "user",
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("[auth] MongoDB upsertAuthUser fallback:", err);
+  }
+
+  const store = readUsersStore();
+  const existing = store[email];
+  const uid = existing?.uid || generatedUid;
   const firstName = nameParts[0] || existing?.firstName || defaultFirst;
   const lastName =
     nameParts.length > 1
@@ -281,7 +442,7 @@ export function upsertAuthUser(params: {
     firstName,
     lastName,
     phone,
-    role: existing?.role || "user",
+    role: existing?.role === "admin" || isAdminEmail ? "admin" : "user",
     createdAt: existing?.createdAt || nowIso,
     lastLoginAt: nowIso,
   };

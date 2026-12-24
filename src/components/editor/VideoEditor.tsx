@@ -592,8 +592,8 @@ export default function VideoEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loggedIn, loadingSource, fields.length, searchParams, template.slug]);
 
-  // Validate Coupon
-  const handleValidateCoupon = () => {
+  // Validate Coupon against MongoDB / server-side coupon rules
+  const handleValidateCoupon = async () => {
     const code = couponCode.trim().toUpperCase();
     if (!code) {
       setCouponValid(false);
@@ -602,34 +602,43 @@ export default function VideoEditor({
       return;
     }
 
-    if (code === "WELCOME50" || code === "HALF50") {
-      const disc = Math.round(effectivePrice * 0.5);
-      setCouponDiscountType("percentage");
-      setCouponDiscountValue(50);
-      setCouponDiscount(disc);
-      setCouponValid(true);
-      setCouponError("");
-      showToast("Coupon applied! You save 50%", "success");
-    } else if (code === "INVITE20" || code === "SAVE20") {
-      const disc = Math.round(effectivePrice * 0.2);
-      setCouponDiscountType("percentage");
-      setCouponDiscountValue(20);
-      setCouponDiscount(disc);
-      setCouponValid(true);
-      setCouponError("");
-      showToast("Coupon applied! You save 20%", "success");
-    } else if (code === "FLAT100") {
-      const disc = Math.min(effectivePrice, 100);
-      setCouponDiscountType("amount");
-      setCouponDiscountValue(100);
-      setCouponDiscount(disc);
-      setCouponValid(true);
-      setCouponError("");
-      showToast("Coupon applied! You save ₹100", "success");
-    } else {
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotalInr: effectivePrice }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        valid?: boolean;
+        discountType?: "percentage" | "flat";
+        discountValue?: number;
+        discountInr?: number;
+        error?: string;
+      };
+      if (res.ok && data.valid && typeof data.discountInr === "number") {
+        const dType = data.discountType === "flat" ? "amount" : "percentage";
+        setCouponDiscountType(dType);
+        setCouponDiscountValue(data.discountValue || data.discountInr);
+        setCouponDiscount(data.discountInr);
+        setCouponValid(true);
+        setCouponError("");
+        showToast(
+          dType === "percentage"
+            ? `Coupon applied! You save ${data.discountValue || 0}%`
+            : `Coupon applied! You save ₹${data.discountInr}`,
+          "success"
+        );
+        return;
+      }
       setCouponValid(false);
       setCouponDiscount(0);
-      setCouponError("Invalid or expired coupon code. Try WELCOME50 or INVITE20.");
+      setCouponError(
+        data.error || "Invalid or expired coupon code. Try WELCOME50 or INVITE20."
+      );
+    } catch {
+      setCouponValid(false);
+      setCouponDiscount(0);
+      setCouponError("Could not validate coupon right now. Please try again.");
     }
   };
 

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail } from "@/lib/auth";
 import { isSmtpConfigured, sendContactInquiryEmail } from "@/lib/mailer";
+import { connectToDatabase } from "@/lib/mongodb";
+import { InquiryModel } from "@/models";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +39,25 @@ export async function POST(req: NextRequest) {
 
     const ticketId = `INQ-${Date.now().toString(36).toUpperCase()}`;
 
+    // Persist inquiry in MongoDB
+    try {
+      const conn = await connectToDatabase();
+      if (conn) {
+        await InquiryModel.create({
+          ticketId,
+          name,
+          email,
+          phone,
+          subject,
+          message,
+          status: "new",
+        });
+      }
+    } catch (dbErr) {
+      console.warn("[api/contact] MongoDB save failed:", dbErr);
+    }
+
+    // Send email notification via Gmail SMTP
     if (isSmtpConfigured()) {
       await sendContactInquiryEmail({
         name,

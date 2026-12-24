@@ -7,11 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "seed:db": "node scripts/seed-mongodb.mjs",
     "test": "node scripts/verify-app.mjs"
   },
   "dependencies": {
     "dodopayments": "^2.67.0",
     "lucide-react": "^0.511.0",
+    "mongoose": "^9.13.6",
     "next": "^15.3.2",
     "nodemailer": "^10.6.8",
     "react": "^19.1.0",

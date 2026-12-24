@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
 import type DodoPayments from "dodopayments";
 import { getDodoClient } from "@/lib/dodo";
-import { claimWebhookAndUpdateOrder } from "@/lib/order-store";
+import { connectToDatabase } from "@/lib/mongodb";
+import { CouponModel } from "@/models";
+import {
+  claimWebhookEvent,
+  findServerOrderBySessionOrPayment,
+  getServerOrder,
+  updateServerOrder,
+} from "@/lib/order-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,72 +45,88 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { duplicate } = claimWebhookAndUpdateOrder(
-      webhookId,
-      event.type,
-      (store) => {
-        const data = event.data as unknown as {
-          payment_id?: string;
-          customer?: { customer_id?: string };
-          metadata?: Record<string, string>;
-        };
-        const orderId = data?.metadata?.order_id;
-        const paymentId = data?.payment_id;
-        const customerId = data?.customer?.customer_id;
+    const { duplicate } = await claimWebhookEvent(webhookId, event.type);
+    if (duplicate) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
 
-        const targetOrder =
-          (orderId ? store.orders[orderId] : undefined) ||
-          (paymentId
-            ? Object.values(store.orders).find(
-                (o) => o.dodoPaymentId === paymentId
-              )
-            : undefined);
+    const data = event.data as unknown as {
+      payment_id?: string;
+      customer?: { customer_id?: string };
+      metadata?: Record<string, string>;
+    };
+    const orderId = data?.metadata?.order_id;
+    const paymentId = data?.payment_id;
+    const customerId = data?.customer?.customer_id;
 
-        if (!targetOrder) {
-          console.log(
-            `[api/webhook/dodo] Verified ${event.type} (no local order match for order_id=${orderId || "n/a"}, payment_id=${paymentId || "n/a"})`
-          );
-          return;
-        }
+    const targetOrder =
+      (orderId ? await getServerOrder(orderId) : null) ||
+      (paymentId
+        ? await findServerOrderBySessionOrPayment({ paymentId })
+        : null);
 
-        const now = new Date().toISOString();
-        switch (event.type) {
-          case "payment.succeeded":
-            targetOrder.status = "paid";
-            targetOrder.paidAt = targetOrder.paidAt || now;
-            if (paymentId) targetOrder.dodoPaymentId = paymentId;
-            if (customerId) targetOrder.dodoCustomerId = customerId;
-            targetOrder.updatedAt = now;
-            break;
+    if (!targetOrder) {
+      console.log(
+        `[api/webhook/dodo] Verified ${event.type} (no local order match for order_id=${orderId || "n/a"}, payment_id=${paymentId || "n/a"})`
+      );
+      return NextResponse.json({ received: true, duplicate: false });
+    }
 
-          case "payment.failed":
-            if (targetOrder.status !== "paid") {
-              targetOrder.status = "failed";
-              if (paymentId) targetOrder.dodoPaymentId = paymentId;
-              targetOrder.updatedAt = now;
+    const now = new Date().toISOString();
+    switch (event.type) {
+      case "payment.succeeded": {
+        const wasAlreadyPaid = targetOrder.status === "paid";
+        await updateServerOrder(targetOrder.orderId, {
+          status: "paid",
+          paidAt: targetOrder.paidAt || now,
+          ...(paymentId ? { dodoPaymentId: paymentId } : {}),
+          ...(customerId ? { dodoCustomerId: customerId } : {}),
+        });
+        if (!wasAlreadyPaid && targetOrder.couponCode) {
+          try {
+            const conn = await connectToDatabase();
+            if (conn) {
+              await CouponModel.updateOne(
+                { code: targetOrder.couponCode.toUpperCase() },
+                { $inc: { usedCount: 1 } }
+              );
             }
-            break;
-
-          case "payment.cancelled":
-            if (targetOrder.status !== "paid") {
-              targetOrder.status = "cancelled";
-              if (paymentId) targetOrder.dodoPaymentId = paymentId;
-              targetOrder.updatedAt = now;
-            }
-            break;
-
-          case "refund.succeeded":
-            targetOrder.status = "refunded";
-            targetOrder.updatedAt = now;
-            break;
-
-          default:
-            break;
+          } catch {
+            // non-fatal coupon counter increment
+          }
         }
+        break;
       }
-    );
 
-    return NextResponse.json({ received: true, duplicate });
+      case "payment.failed":
+        if (targetOrder.status !== "paid") {
+          await updateServerOrder(targetOrder.orderId, {
+            status: "failed",
+            ...(paymentId ? { dodoPaymentId: paymentId } : {}),
+          });
+        }
+        break;
+
+      case "payment.cancelled":
+        if (targetOrder.status !== "paid") {
+          await updateServerOrder(targetOrder.orderId, {
+            status: "cancelled",
+            ...(paymentId ? { dodoPaymentId: paymentId } : {}),
+          });
+        }
+        break;
+
+      case "refund.succeeded":
+        await updateServerOrder(targetOrder.orderId, {
+          status: "refunded",
+        });
+        break;
+
+      default:
+        break;
+    }
+
+    return NextResponse.json({ received: true, duplicate: false });
   } catch (err) {
     console.error("[api/webhook/dodo] Processing failed:", err);
     return NextResponse.json(

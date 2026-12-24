@@ -129,7 +129,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       console.warn("Failed to hydrate store from localStorage:", e);
     }
 
-    // Sync with verified server HTTP-only session cookie
+    // Sync with verified server HTTP-only session cookie + MongoDB drafts & orders
     let cancelled = false;
     fetch("/api/auth/me", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
@@ -140,6 +140,60 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
           try {
             localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(data.user));
           } catch {}
+
+          // Hydrate cross-device drafts from MongoDB
+          fetch("/api/user/drafts", { credentials: "same-origin" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((dData) => {
+              if (cancelled || !dData?.drafts || !Array.isArray(dData.drafts)) return;
+              if (dData.source === "mongodb") {
+                setDrafts((prev) => {
+                  const byId = new Map<string, DraftItem>();
+                  for (const item of dData.drafts as DraftItem[]) {
+                    byId.set(item._id, item);
+                  }
+                  for (const localItem of prev) {
+                    if (!byId.has(localItem._id)) {
+                      byId.set(localItem._id, localItem);
+                    }
+                  }
+                  const merged = Array.from(byId.values()).sort((a, b) =>
+                    a.updatedAt < b.updatedAt ? 1 : -1
+                  );
+                  try {
+                    localStorage.setItem(STORAGE_KEYS.DRAFTS, JSON.stringify(merged));
+                  } catch {}
+                  return merged;
+                });
+              }
+            })
+            .catch(() => {});
+
+          // Hydrate verified paid orders from MongoDB
+          fetch("/api/user/orders", { credentials: "same-origin" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((oData) => {
+              if (cancelled || !oData?.orders || !Array.isArray(oData.orders)) return;
+              setOrders((prev) => {
+                const byId = new Map<string, OrderItem>();
+                for (const item of oData.orders as OrderItem[]) {
+                  byId.set(item._id, item);
+                }
+                for (const localItem of prev) {
+                  if (!byId.has(localItem._id)) {
+                    byId.set(localItem._id, localItem);
+                  }
+                }
+                const merged = Array.from(byId.values()).sort((a, b) =>
+                  a.createdAt < b.createdAt ? 1 : -1
+                );
+                try {
+                  localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(merged));
+                } catch {}
+                return merged;
+              });
+            })
+            .catch(() => {});
         }
       })
       .catch(() => {});
@@ -188,6 +242,16 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       } catch {}
       return updated;
     });
+    fetch("/api/user/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        firstName: patch.firstName,
+        lastName: patch.lastName,
+        phone: patch.phone,
+      }),
+    }).catch(() => {});
   }, []);
 
   const logout = useCallback(() => {
@@ -260,6 +324,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(STORAGE_KEYS.DRAFTS, JSON.stringify(nextDrafts));
       } catch {}
 
+      // Persist draft to MongoDB for cross-device sync
+      fetch("/api/user/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          _id: draftObj._id,
+          templateId: draftObj.templateId,
+          templateSlug: draftObj.templateSlug,
+          templateTitle: draftObj.templateTitle,
+          thumbnailUrl: draftObj.thumbnailUrl,
+          price: draftObj.price,
+          discountPrice: draftObj.discountPrice,
+          customization: draftObj.customization,
+          styleOverrides: draftObj.styleOverrides,
+          replaceDraftId: params.replaceDraftId,
+        }),
+      }).catch(() => {});
+
       return { status: "saved" as const, draft: draftObj };
     },
     [drafts]
@@ -273,6 +356,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       } catch {}
       return next;
     });
+    fetch(`/api/user/drafts?draftId=${encodeURIComponent(draftId)}`, {
+      method: "DELETE",
+      credentials: "same-origin",
+    }).catch(() => {});
   }, []);
 
   const createOrder = useCallback(

@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import DodoPayments from "dodopayments";
+import { connectToDatabase } from "@/lib/mongodb";
+import { CouponModel } from "@/models";
 
 export type DodoEnvironment = "live_mode" | "test_mode";
 
@@ -80,6 +82,92 @@ export function computeServerCouponDiscount(
     code: valid ? code : undefined,
     discountInr: valid ? discountInr : 0,
     finalAmountInr,
+  };
+}
+
+/**
+ * MongoDB-backed coupon calculation (checks dynamic `coupons` collection first,
+ * falling back to built-in default codes if DB is unavailable or coupon isn't in DB).
+ */
+export async function computeServerCouponDiscountDb(
+  subtotalInr: number,
+  rawCouponCode?: string
+): Promise<{
+  valid: boolean;
+  code?: string;
+  discountType?: "percentage" | "flat";
+  discountValue?: number;
+  discountInr: number;
+  finalAmountInr: number;
+  error?: string;
+}> {
+  const code = (rawCouponCode || "").trim().toUpperCase();
+  if (!code) {
+    return { valid: false, discountInr: 0, finalAmountInr: subtotalInr };
+  }
+
+  try {
+    const conn = await connectToDatabase();
+    if (conn) {
+      const coupon = await CouponModel.findOne({ code }).lean();
+      if (coupon) {
+        if (!coupon.active) {
+          return {
+            valid: false,
+            discountInr: 0,
+            finalAmountInr: subtotalInr,
+            error: "This coupon code is no longer active.",
+          };
+        }
+        if (coupon.expiresAt && new Date(coupon.expiresAt).getTime() < Date.now()) {
+          return {
+            valid: false,
+            discountInr: 0,
+            finalAmountInr: subtotalInr,
+            error: "This coupon code has expired.",
+          };
+        }
+        if (coupon.maxUses && coupon.usedCount >= coupon.maxUses) {
+          return {
+            valid: false,
+            discountInr: 0,
+            finalAmountInr: subtotalInr,
+            error: "This coupon has reached its usage limit.",
+          };
+        }
+        if (coupon.minOrderInr && subtotalInr < coupon.minOrderInr) {
+          return {
+            valid: false,
+            discountInr: 0,
+            finalAmountInr: subtotalInr,
+            error: `Minimum order of ₹${coupon.minOrderInr} required for this coupon.`,
+          };
+        }
+
+        const discountInr =
+          coupon.type === "percentage"
+            ? Math.round((subtotalInr * Math.min(100, coupon.value)) / 100)
+            : Math.min(subtotalInr, coupon.value);
+        const finalAmountInr = Math.max(0, subtotalInr - discountInr);
+
+        return {
+          valid: true,
+          code: coupon.code,
+          discountType: coupon.type,
+          discountValue: coupon.value,
+          discountInr,
+          finalAmountInr,
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("[dodo] MongoDB coupon lookup fallback:", err);
+  }
+
+  const fallback = computeServerCouponDiscount(subtotalInr, code);
+  return {
+    ...fallback,
+    error: fallback.valid ? undefined : "Invalid or expired coupon code.",
   };
 }
 
