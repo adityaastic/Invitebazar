@@ -1,3 +1,5 @@
+import { r2ImageUrl } from "./media";
+
 export interface SubcategoryItem {
   _id: string;
   name: string;
@@ -66,7 +68,7 @@ export const POPULAR_CATEGORIES_GRID = [
     categoryName: "Wedding",
     slug: "wedding",
     bgColor: "bg-pink-200",
-    image: "/categories/wedding.jpg",
+    image: r2ImageUrl("/categories/wedding.jpg"),
   },
   {
     id: 2,
@@ -74,7 +76,7 @@ export const POPULAR_CATEGORIES_GRID = [
     categoryName: "Birthday Invitation",
     slug: "birthday",
     bgColor: "bg-pink-200",
-    image: "/categories/birthday.jpg",
+    image: r2ImageUrl("/categories/birthday.jpg"),
   },
   {
     id: 3,
@@ -82,7 +84,7 @@ export const POPULAR_CATEGORIES_GRID = [
     categoryName: "Baby",
     slug: "baby",
     bgColor: "bg-pink-100",
-    image: "/categories/baby-kids.jpg",
+    image: r2ImageUrl("/categories/baby-kids.jpg"),
   },
   {
     id: 4,
@@ -90,7 +92,7 @@ export const POPULAR_CATEGORIES_GRID = [
     categoryName: "Engagement",
     slug: "engagement",
     bgColor: "bg-yellow-100",
-    image: "/categories/house-warming.jpg",
+    image: r2ImageUrl("/categories/house-warming.jpg"),
   },
 ];
 

@@ -2,12 +2,13 @@ import React from "react";
 import Link from "next/link";
 import { Calendar, Clock, ArrowRight, BookOpen } from "lucide-react";
 import { BLOG_POSTS } from "@/lib/constants";
+import { r2ImageUrl } from "@/lib/media";
 
 const BLOG_IMAGES = [
-  "/categories/wedding.jpg",
-  "/categories/birthday.jpg",
-  "/categories/baby-kids.jpg",
-  "/categories/house-warming.jpg",
+  r2ImageUrl("/categories/wedding.jpg"),
+  r2ImageUrl("/categories/birthday.jpg"),
+  r2ImageUrl("/categories/baby-kids.jpg"),
+  r2ImageUrl("/categories/house-warming.jpg"),
 ];
 
 export default function BlogListingPage() {

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { FileText, Trash2, Edit3, Clock, ArrowRight, Sparkles } from "lucide-react";
 import { useAppStore } from "@/lib/store";
+import { r2ImageUrl } from "@/lib/media";
 
 export default function DraftsPage() {
   const { drafts, deleteDraft } = useAppStore();
@@ -60,7 +61,7 @@ export default function DraftsPage() {
                   <div>
                     <div className="relative aspect-[16/10] bg-gray-900 overflow-hidden">
                       <img
-                        src={draft.thumbnailUrl}
+                        src={r2ImageUrl(draft.thumbnailUrl)}
                         alt={draft.templateTitle}
                         className="w-full h-full object-cover"
                       />

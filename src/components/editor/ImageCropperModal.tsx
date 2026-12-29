@@ -2,14 +2,16 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { X } from "lucide-react";
+import { uploadImageFileToR2 } from "@/lib/media";
 
 interface ImageCropperModalProps {
   imageSrc: string;
   isOpen: boolean;
   onClose: () => void;
-  onCropComplete: (croppedDataUrl: string) => void;
+  onCropComplete: (croppedImageUrl: string) => void;
   aspectRatio?: number;
   title?: string;
+  uploadFolder?: string;
 }
 
 export default function ImageCropperModal({
@@ -19,18 +21,21 @@ export default function ImageCropperModal({
   onCropComplete,
   aspectRatio = 0.8,
   title = "Crop Your Photo",
+  uploadFolder = "uploads/editor",
 }: ImageCropperModalProps) {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [processing, setProcessing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setZoom(1);
       setOffset({ x: 0, y: 0 });
+      setErrorMsg("");
     }
   }, [isOpen, imageSrc]);
 
@@ -56,6 +61,7 @@ export default function ImageCropperModal({
 
   const handleApplyCrop = async () => {
     setProcessing(true);
+    setErrorMsg("");
     try {
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -83,13 +89,28 @@ export default function ImageCropperModal({
       const dy = (outHeight - drawH) / 2 + offset.y * 1.5;
 
       ctx.drawImage(img, dx, dy, drawW, drawH);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
-      onCropComplete(dataUrl);
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error("Failed to encode cropped image"))),
+          "image/jpeg",
+          0.9
+        );
+      });
+
+      const uploaded = await uploadImageFileToR2(blob, {
+        folder: uploadFolder,
+        filename: "cropped-photo.jpg",
+      });
+      onCropComplete(uploaded.url);
       onClose();
     } catch (e) {
-      console.error("Error cropping image:", e);
-      onCropComplete(imageSrc);
-      onClose();
+      console.error("Error cropping/uploading image:", e);
+      setErrorMsg(
+        e instanceof Error
+          ? e.message
+          : "Failed to upload cropped photo. Please try again."
+      );
     } finally {
       setProcessing(false);
     }
@@ -164,6 +185,10 @@ export default function ImageCropperModal({
             </p>
           </div>
 
+          {errorMsg && (
+            <p className="mb-3 text-xs font-medium text-red-600">{errorMsg}</p>
+          )}
+
           <div className="flex gap-3">
             <button
               type="button"
@@ -182,7 +207,7 @@ export default function ImageCropperModal({
               {processing && (
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
               )}
-              {processing ? "Processing..." : "Save & Apply"}
+              {processing ? "Uploading..." : "Save & Apply"}
             </button>
           </div>
         </div>

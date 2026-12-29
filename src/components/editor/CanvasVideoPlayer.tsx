@@ -8,6 +8,7 @@ import {
   renderScriptFrameToCanvas,
   sampleKeyframes,
 } from "@/lib/renderscript";
+import { r2ImageUrl } from "@/lib/media";
 
 interface CanvasVideoPlayerProps {
   templateId: string;
@@ -155,14 +156,16 @@ export default function CanvasVideoPlayer({
   useEffect(() => {
     if (!posterUrl) return;
     const img = new Image();
-    img.src = posterUrl;
+    img.crossOrigin = "anonymous";
+    img.src = r2ImageUrl(posterUrl);
     posterImgRef.current = img;
   }, [posterUrl]);
 
   // Preload InviteBazar envelope icon mark (drawn directly into preview canvas top-right)
   useEffect(() => {
     const wm = new Image();
-    wm.src = "/logo/invitebazar-icon.png";
+    wm.crossOrigin = "anonymous";
+    wm.src = r2ImageUrl("/logo/invitebazar-icon.png");
     watermarkImgRef.current = wm;
   }, []);
 
@@ -532,7 +535,7 @@ export default function CanvasVideoPlayer({
         {/* InviteBazar Preview Red Watermark Line (all viewports, never included in exported Full HD MP4) */}
         {showWatermark && (
           <img
-            src="/logo/invitebazar-watermark-strip.png"
+            src={r2ImageUrl("/logo/invitebazar-watermark-strip.png")}
             alt="InviteBazar watermark"
             className="block absolute inset-0 z-30 w-full h-full object-cover opacity-55 pointer-events-none select-none"
           />

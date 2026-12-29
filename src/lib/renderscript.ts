@@ -1,4 +1,5 @@
 import type { FieldStyleOverride } from "@/components/editor/exportRenderer";
+import { r2ImageUrl } from "@/lib/media";
 
 export interface KeyframeStop {
   time: number;
@@ -977,10 +978,11 @@ export function renderScriptFrameToCanvas(
           aspect <= 1.85;
 
         if (isMedallionBox) {
-          const medallionUrl = "/ornaments/ganesh-medallion.png";
+          const medallionUrl = r2ImageUrl("/ornaments/ganesh-medallion.png");
           let medImg = imageCache.get(medallionUrl);
           if (!medImg) {
             medImg = new Image();
+            medImg.crossOrigin = "anonymous";
             medImg.src = medallionUrl;
             imageCache.set(medallionUrl, medImg);
           }

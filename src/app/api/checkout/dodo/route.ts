@@ -13,6 +13,7 @@ import {
 import { connectToDatabase } from "@/lib/mongodb";
 import { TemplateModel } from "@/models";
 import { createServerOrder, updateServerOrder } from "@/lib/order-store";
+import { r2ImageUrl } from "@/lib/media";
 
 interface CheckoutRequestBody {
   itemType?: "template" | "bundle";
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
     let itemId = "";
     let itemSlug = "";
     let itemTitle = "";
-    let thumbnailUrl = "/categories/wedding.jpg";
+    let thumbnailUrl = r2ImageUrl("/categories/wedding.jpg");
     let s3VideoUrl = "";
     let subtotalInr = 0;
 

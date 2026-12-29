@@ -1,4 +1,5 @@
 import { EditableField } from "@/lib/template-fields";
+import { r2ImageUrl } from "@/lib/media";
 
 export interface FieldStyleOverride {
   fontFamily?: string;
@@ -75,7 +76,7 @@ export async function renderInvitationToCanvas(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  const bgImg = await loadImageSafe(options.thumbnailUrl);
+  const bgImg = await loadImageSafe(r2ImageUrl(options.thumbnailUrl));
   if (bgImg) {
     ctx.save();
     const scale = Math.max(width / bgImg.width, height / bgImg.height);

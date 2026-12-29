@@ -19,6 +19,7 @@ import {
 } from "@/lib/constants";
 import { ALL_KEYWORDS, filterAndSortTemplates } from "@/lib/catalog";
 import TemplateCard from "@/components/templates/TemplateCard";
+import { r2ImageUrl } from "@/lib/media";
 
 const THREE_STEPS = [
   {
@@ -26,21 +27,21 @@ const THREE_STEPS = [
     title: "Pick a Template",
     description:
       "Choose from beautifully crafted video designs for every celebration.",
-    image: "/howitowrk/works-1.png",
+    image: r2ImageUrl("/howitowrk/works-1.png"),
   },
   {
     id: 2,
     title: "Add Your Details",
     description:
       "Edit names, dates, venues & captions with our live preview editor.",
-    image: "/howitowrk/works-2.png",
+    image: r2ImageUrl("/howitowrk/works-2.png"),
   },
   {
     id: 3,
     title: "Download in HD",
     description:
       "Pay only when satisfied and download your full-HD video instantly.",
-    image: "/howitowrk/works-3.png",
+    image: r2ImageUrl("/howitowrk/works-3.png"),
   },
 ];
 

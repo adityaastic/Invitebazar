@@ -575,19 +575,28 @@ def build_element_sprite(
             }
         elif not el["dynamic"]:
             aspect = bw / max(1.0, bh)
+            r2_base = os.environ.get(
+                "NEXT_PUBLIC_R2_PUBLIC_URL",
+                "https://pub-f17751d8864f4e24b38afbcde69211b7.r2.dev",
+            ).rstrip("/")
             medallion_path = Path(__file__).resolve().parent.parent / "public" / "ornaments" / "ganesh-medallion.png"
-            if bw >= 140 * scale_x and bh >= 140 * scale_y and 0.55 <= aspect <= 1.85 and medallion_path.exists():
-                med = Image.open(medallion_path).convert("RGBA")
-                size = max(16, int(round(min(bw, bh) * 0.86)))
-                med_resized = med.resize((size, size), Image.Resampling.LANCZOS)
-                cx_glob = int(round(bx + bw / 2.0))
-                cy_glob = int(round(by + bh / 2.0))
-                return {
-                    "el": el,
-                    "x": cx_glob - size // 2,
-                    "y": cy_glob - size // 2,
-                    "rgba": np.array(med_resized, dtype=np.float32),
-                }
+            if bw >= 140 * scale_x and bh >= 140 * scale_y and 0.55 <= aspect <= 1.85:
+                med = (
+                    Image.open(medallion_path).convert("RGBA")
+                    if medallion_path.exists()
+                    else load_image_from_src(f"{r2_base}/ornaments/ganesh-medallion.png")
+                )
+                if med is not None:
+                    size = max(16, int(round(min(bw, bh) * 0.86)))
+                    med_resized = med.resize((size, size), Image.Resampling.LANCZOS)
+                    cx_glob = int(round(bx + bw / 2.0))
+                    cy_glob = int(round(by + bh / 2.0))
+                    return {
+                        "el": el,
+                        "x": cx_glob - size // 2,
+                        "y": cy_glob - size // 2,
+                        "rgba": np.array(med_resized, dtype=np.float32),
+                    }
             # Subtle vector ornamental divider matching color_overlay (gold fallback if unspecified)
             col = parse_color_rgba(el.get("colorOverlay") or "#9a7b2c")
             max_alpha = 220 if el.get("colorOverlay") else 135

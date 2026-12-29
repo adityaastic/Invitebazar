@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Home, Grid2X2, Sparkles, ArrowRight } from "lucide-react";
+import { r2ImageUrl } from "@/lib/media";
 
 const QUICK_LINKS = [
   { label: "Wedding", href: "/category/wedding" },
@@ -23,7 +24,7 @@ export default function NotFound() {
         {/* InviteBazar Envelope Mark */}
         <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff9966]/15 to-[#ff5e62]/15 border border-[#ff5e62]/20 shadow-sm">
           <img
-            src="/logo/invitebazar-icon.png"
+            src={r2ImageUrl("/logo/invitebazar-icon.png")}
             alt="InviteBazar"
             width={56}
             height={56}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Volume2, VolumeX, Play } from "lucide-react";
 import { TemplateItem } from "@/lib/constants";
 import { useAppStore } from "@/lib/store";
+import { r2ImageUrl } from "@/lib/media";
 
 function formatDuration(dur?: string): string {
   if (!dur) return "0:20";
@@ -135,7 +136,7 @@ export default function TemplateCard({ template }: TemplateCardProps) {
         className="relative aspect-[9/16] w-full overflow-hidden bg-black"
       >
         <img
-          src={template.thumbnailUrl}
+          src={r2ImageUrl(template.thumbnailUrl)}
           alt={template.title}
           loading="lazy"
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
@@ -147,7 +148,7 @@ export default function TemplateCard({ template }: TemplateCardProps) {
           <video
             ref={videoRef}
             src={template.s3VideoUrl}
-            poster={template.thumbnailUrl}
+            poster={r2ImageUrl(template.thumbnailUrl)}
             playsInline
             loop
             muted={isMuted}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShoppingBag, CheckCircle2, ArrowRight, Film, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useAppStore, OrderItem } from "@/lib/store";
 import { downloadInvitationPNG } from "@/components/editor/exportRenderer";
+import { r2ImageUrl } from "@/lib/media";
 
 function buildFieldsFromCustomization(customization: Record<string, string>) {
   return Object.entries(customization || {}).map(([key, val], idx) => ({
@@ -152,7 +153,7 @@ export default function OrdersPage() {
                 >
                   <div className="flex items-center gap-4">
                     <img
-                      src={order.thumbnailUrl}
+                      src={r2ImageUrl(order.thumbnailUrl)}
                       alt={order.templateTitle}
                       className="w-20 h-28 object-cover rounded-xl bg-gray-100 shrink-0"
                     />

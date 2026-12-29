@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { FESTIVAL_BUNDLES_DATA } from "@/lib/constants";
 import { useAppStore } from "@/lib/store";
+import { r2ImageUrl, uploadImageFileToR2 } from "@/lib/media";
 
 export default function FestivalBundlesPage() {
   const { showToast } = useAppStore();
@@ -22,19 +23,39 @@ export default function FestivalBundlesPage() {
   const [website, setWebsite] = useState("www.royaljewellers.in");
   const [tagline, setTagline] = useState("Wishing you joy, prosperity & happiness!");
   const [selectedFestival, setSelectedFestival] = useState("Happy Diwali");
-  const [logoUrl, setLogoUrl] = useState<string>("/logo/invitebazar-logo.png");
+  const [logoUrl, setLogoUrl] = useState<string>(
+    r2ImageUrl("/logo/invitebazar-logo.png")
+  );
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setLogoUrl(reader.result);
-        showToast("Business logo updated on live preview!", "success");
-      }
-    };
-    reader.readAsDataURL(file);
+    if (!file.type.startsWith("image/")) {
+      showToast("Please select a valid image file.", "error");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast("Logo image must be under 10 MB.", "error");
+      return;
+    }
+    setUploadingLogo(true);
+    try {
+      const uploaded = await uploadImageFileToR2(file, {
+        folder: "uploads/logos",
+        filename: file.name,
+      });
+      setLogoUrl(uploaded.url);
+      showToast("Business logo uploaded & updated on live preview!", "success");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to upload logo",
+        "error"
+      );
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = "";
+    }
   };
 
   return (
@@ -176,10 +197,11 @@ export default function FestivalBundlesPage() {
             </div>
             <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-orange-50 text-[#ff5e62] hover:bg-orange-100 font-semibold text-xs cursor-pointer transition-colors">
               <Upload className="w-3.5 h-3.5" />
-              Upload Business Logo
+              {uploadingLogo ? "Uploading Logo..." : "Upload Business Logo"}
               <input
                 type="file"
                 accept="image/*"
+                disabled={uploadingLogo}
                 onChange={handleLogoUpload}
                 className="hidden"
               />
@@ -267,7 +289,7 @@ export default function FestivalBundlesPage() {
                 <div>
                   <div className="relative h-48 overflow-hidden bg-gray-900">
                     <img
-                      src="/categories/wedding.jpg"
+                      src={r2ImageUrl("/categories/wedding.jpg")}
                       alt={bundle.title}
                       className="w-full h-full object-cover opacity-85"
                     />

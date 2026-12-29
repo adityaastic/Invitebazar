@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { Instagram } from "lucide-react";
+import { r2ImageUrl } from "@/lib/media";
 
 const FOOTER_TEMPLATES = [
   { label: "Wedding Templates", href: "/category/wedding" },
@@ -20,7 +21,7 @@ export default function Footer() {
           <div>
             <Link href="/" aria-label="InviteBazar Home" className="inline-flex items-center mb-5">
               <img
-                src="/logo/invitebazar-logo.png"
+                src={r2ImageUrl("/logo/invitebazar-logo.png")}
                 alt="InviteBazar"
                 width={180}
                 height={56}

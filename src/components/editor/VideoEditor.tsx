@@ -51,6 +51,7 @@ import {
   ParsedRenderScript,
   parseRenderScript,
 } from "@/lib/renderscript";
+import { r2ImageUrl } from "@/lib/media";
 
 interface VideoEditorProps {
   template: TemplateItem;
@@ -849,7 +850,7 @@ export default function VideoEditor({
                         <Check className="w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 text-white stroke-[2.5px]" />
                       ) : (
                         <img
-                          src="/logo/invitebazar-icon.png"
+                          src={r2ImageUrl("/logo/invitebazar-icon.png")}
                           alt={step.label}
                           width={28}
                           height={28}
@@ -1197,12 +1198,13 @@ export default function VideoEditor({
         imageSrc={cropModalState.imageSrc}
         isOpen={cropModalState.isOpen}
         aspectRatio={cropModalState.aspectRatio}
+        uploadFolder={`uploads/editor/${template._id}`}
         onClose={() =>
           setCropModalState((prev) => ({ ...prev, isOpen: false }))
         }
         onCropComplete={(croppedUrl) => {
           handleFieldChange(cropModalState.fieldId, croppedUrl);
-          showToast("Photo cropped and applied to preview!", "success");
+          showToast("Photo uploaded to cloud & applied to preview!", "success");
         }}
       />
 

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ALL_CATEGORIES, ALL_TEMPLATES, getCategoryHref } from "@/lib/catalog";
 import { useAppStore } from "@/lib/store";
+import { r2ImageUrl } from "@/lib/media";
 
 const MAIN_NAV_CATEGORIES = [
   {
@@ -170,7 +171,7 @@ export default function Navbar() {
                 }}
               >
                 <img
-                  src="/logo/invitebazar-logo.png"
+                  src={r2ImageUrl("/logo/invitebazar-logo.png")}
                   alt="InviteBazar"
                   width={180}
                   height={56}
