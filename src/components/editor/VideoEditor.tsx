@@ -101,14 +101,21 @@ export default function VideoEditor({
   } | null>(null);
 
   // Fields & Customization History (Undo/Redo)
+  // `values` updates instantly as the user types (zero video stutter);
+  // `appliedValues` updates cleanly when the user clicks Play / Preview Changes.
   const [fields, setFields] = useState<EditableField[]>([]);
   const [defaultValues, setDefaultValues] = useState<Record<string, string>>({});
   const [values, setValues] = useState<Record<string, string>>({});
+  const [appliedValues, setAppliedValues] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<Record<string, string>[]>([]);
   const [historyIdx, setHistoryIdx] = useState<number>(-1);
   const [styleOverrides, setStyleOverrides] = useState<
     Record<string, FieldStyleOverride>
   >({});
+  const [appliedStyleOverrides, setAppliedStyleOverrides] = useState<
+    Record<string, FieldStyleOverride>
+  >({});
+  const [hasPendingChanges, setHasPendingChanges] = useState(false);
   const [activeStyleFieldId, setActiveStyleFieldId] = useState<string | null>(
     null
   );
@@ -274,7 +281,10 @@ export default function VideoEditor({
       setFields(enriched);
       setDefaultValues(defaults);
       setValues(initialVals);
+      setAppliedValues(initialVals);
       setStyleOverrides(initialStyles);
+      setAppliedStyleOverrides(initialStyles);
+      setHasPendingChanges(false);
       setHistory([initialVals]);
       setHistoryIdx(0);
       setLoadingSource(false);
@@ -286,16 +296,19 @@ export default function VideoEditor({
     };
   }, [template, initialDraftId, drafts]);
 
-  // Persist customization to localStorage
+  // Debounced persist customization to localStorage (prevents typing jank)
   useEffect(() => {
     if (!template._id || Object.keys(values).length === 0) return;
-    try {
-      localStorage.setItem(
-        `template_preview_${template._id}`,
-        JSON.stringify({ formData: values, styleOverrides })
-      );
-      localStorage.setItem("last_template_id", template._id);
-    } catch {}
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(
+          `template_preview_${template._id}`,
+          JSON.stringify({ formData: values, styleOverrides })
+        );
+        localStorage.setItem("last_template_id", template._id);
+      } catch {}
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [values, styleOverrides, template._id]);
 
   // Group fields into scenes for live overlay preview
@@ -330,6 +343,11 @@ export default function VideoEditor({
       startTime: number;
       xKeyframes: Array<{ time: number; value: number }>;
       yKeyframes: Array<{ time: number; value: number }>;
+      animations?: Array<{
+        time: number | "end";
+        duration: number;
+        reversed?: boolean;
+      }>;
     }>;
   }) => {
     const dur = Math.max(0.2, el.endTime - el.startTime);
@@ -345,7 +363,7 @@ export default function VideoEditor({
 
     let enterDone = el.startTime + enterOffset;
 
-    // Also wait for any ancestor composition entrance slide-in keyframes (e.g., Slide 2 sliding onto canvas)
+    // Also wait for any ancestor composition entrance slide-in keyframes or fade-in animations
     if (el.ancestorTransforms && el.ancestorTransforms.length > 0) {
       for (const tr of el.ancestorTransforms) {
         if (tr.xKeyframes.length >= 2) {
@@ -358,6 +376,19 @@ export default function VideoEditor({
           const firstMoveDone = tr.startTime + tr.yKeyframes[1].time;
           if (firstMoveDone < el.endTime - 0.5 && firstMoveDone > enterDone) {
             enterDone = firstMoveDone;
+          }
+        }
+        if (tr.animations && tr.animations.length > 0) {
+          const compEnter = tr.animations.find((a) => !a.reversed && a.time !== "end");
+          if (compEnter) {
+            const compEnterOffset =
+              typeof compEnter.time === "number"
+                ? compEnter.time + compEnter.duration
+                : compEnter.duration;
+            const compDone = tr.startTime + compEnterOffset;
+            if (compDone < el.endTime - 0.3 && compDone > enterDone) {
+              enterDone = compDone;
+            }
           }
         }
       }
@@ -411,8 +442,15 @@ export default function VideoEditor({
     }
   }, [currentTime, isPlaying, scenes]);
 
+  const handleApplyPreview = () => {
+    setAppliedValues({ ...values });
+    setAppliedStyleOverrides({ ...styleOverrides });
+    setHasPendingChanges(false);
+  };
+
   const handleFieldChange = (fieldId: string, newVal: string) => {
     setDraftStatus("idle");
+    setHasPendingChanges(true);
     setValues((prev) => {
       const next = { ...prev, [fieldId]: newVal };
       setHistory((h) => {
@@ -422,9 +460,6 @@ export default function VideoEditor({
       setHistoryIdx((idx) => Math.min(25, idx + 1));
       return next;
     });
-
-    // Jump immediately to a timestamp where this exact field is fully faded in & visible
-    seekToFieldIfNeeded(fieldId, false);
   };
 
   const handleUndo = () => {
@@ -445,7 +480,10 @@ export default function VideoEditor({
 
   const handleResetDefaults = () => {
     setValues({ ...defaultValues });
+    setAppliedValues({ ...defaultValues });
     setStyleOverrides({});
+    setAppliedStyleOverrides({});
+    setHasPendingChanges(false);
     setHistory([{ ...defaultValues }]);
     setHistoryIdx(0);
     showToast("Reset to template default details", "info");
@@ -483,6 +521,7 @@ export default function VideoEditor({
     fieldId: string,
     patch: Partial<FieldStyleOverride>
   ) => {
+    setHasPendingChanges(true);
     setStyleOverrides((prev) => ({
       ...prev,
       [fieldId]: { ...(prev[fieldId] || {}), ...patch },
@@ -511,9 +550,9 @@ export default function VideoEditor({
   const handleDirectMp4Render = async () => {
     setIsRenderingMp4(true);
     setRenderedMp4Info(null);
-    showToast("Rendering customized MP4 video internally...", "info");
+    showToast("Rendering customized Full-HD 1080p MP4 video...", "info");
     try {
-      const result = await requestServerMp4Render("fast");
+      const result = await requestServerMp4Render("hd");
       setRenderedMp4Info(result);
       showToast(
         `MP4 ready (${result.sizeMb} MB)! Downloading now...`,
@@ -890,16 +929,18 @@ export default function VideoEditor({
               {renderSupportButton("instagramGradientMobile")}
             </div>
 
-            {/* Left Column: 9:16 Internal Live-Rendered Video Canvas */}
+            {/* Left Column: 9:16 Internal Full-HD 1080p Video Canvas */}
             <div className="w-full lg:w-1/2 xl:w-[48%] flex flex-col items-center px-2">
               <CanvasVideoPlayer
                 templateId={template._id}
                 posterUrl={template.thumbnailUrl}
                 script={renderScript}
                 fallbackDuration={Number(template.duration) || 25}
-                values={values}
-                styleOverrides={styleOverrides}
+                values={appliedValues}
+                styleOverrides={appliedStyleOverrides}
                 seekRequest={seekRequest}
+                hasPendingChanges={hasPendingChanges}
+                onApplyChanges={handleApplyPreview}
                 onTimeChange={(t, _d, playing) => {
                   liveTimeRef.current = t;
                   setCurrentTime(t);
@@ -1116,9 +1157,6 @@ export default function VideoEditor({
                               onChange={(e) =>
                                 handleFieldChange(field.id, e.target.value)
                               }
-                              onFocus={() => {
-                                seekToFieldIfNeeded(field.id, false);
-                              }}
                               rows={Math.min(5, Math.max(1, val.split("\n").length))}
                               autoComplete="off"
                               className="w-full rounded-lg xs:rounded-xl sm:rounded-2xl border border-border/60 bg-white px-3 lg:px-4 py-2 text-base lg:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[var(--brand-end)] transition-colors resize-none"
@@ -1148,12 +1186,15 @@ export default function VideoEditor({
                         <button
                           type="button"
                           onClick={() => {
+                            handleApplyPreview();
                             window.scrollTo({ top: 0, behavior: "smooth" });
                             setSeekRequest({ time: 0, seq: Date.now() });
                           }}
                           className="text-sm ml-2 font-medium text-[var(--brand-end)] underline underline-offset-4 hover:text-[var(--brand-start)] transition-colors duration-200 cursor-pointer"
                         >
-                          Preview your video
+                          {hasPendingChanges
+                            ? "Apply & preview your video"
+                            : "Preview your video"}
                         </button>
                       </div>
 

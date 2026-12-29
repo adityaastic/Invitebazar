@@ -2,7 +2,7 @@
   "output_format": "mp4",
   "width": 1080,
   "height": 1920,
-  "frame_rate": 30,
+  "frame_rate": 24,
   "duration": 14,
   "elements": [
     {
@@ -17,24 +17,56 @@
           "name": "Invitation-Line",
           "dynamic": true,
           "track": 2,
-          "time": 0.4,
-          "duration": 6.8,
+          "time": 0.35,
+          "duration": 6.85,
           "x": "50%",
-          "y": "28%",
-          "width": "76%",
-          "height": "5%",
+          "y": "30%",
+          "width": "70%",
+          "height": "4.5%",
           "x_alignment": "50%",
           "y_alignment": "50%",
           "font_family": "Cinzel",
           "font_weight": "600",
-          "font_size": "3.0 vmin",
-          "fill_color": "#FFF5D4",
+          "font_size": "2.6 vmin",
+          "fill_color": "#865218",
           "text": "MAKE A SPLASH!",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.8
+              "duration": 0.85,
+              "easing": "quadratic-out"
+            },
+            {
+              "type": "fade",
+              "time": "end",
+              "duration": 0.6,
+              "reversed": true,
+              "easing": "quadratic-out"
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "name": "Divider-Top",
+          "track": 2,
+          "time": 0.5,
+          "duration": 6.7,
+          "x": "50%",
+          "y": "35%",
+          "width": "32%",
+          "height": "0%",
+          "x_anchor": "50%",
+          "y_anchor": "50%",
+          "path": "M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z",
+          "stroke_color": "#C48F2E",
+          "stroke_width": "0.28 vmin",
+          "animations": [
+            {
+              "type": "scale",
+              "time": 0,
+              "duration": 0.8,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
@@ -49,30 +81,32 @@
           "name": "Couple-Name",
           "dynamic": true,
           "track": 3,
-          "time": 0.7,
-          "duration": 6.5,
+          "time": 0.65,
+          "duration": 6.55,
           "x": "50%",
-          "y": "40%",
-          "width": "80%",
-          "height": "11%",
+          "y": "43.5%",
+          "width": "74%",
+          "height": "10.5%",
           "x_alignment": "50%",
           "y_alignment": "50%",
           "font_family": "Cinzel",
           "font_weight": "700",
-          "font_size": "6.0 vmin",
-          "fill_color": "#FFFFFF",
+          "font_size": "5.8 vmin",
+          "fill_color": "#6F1A22",
           "text": "POOL PARTY",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.9
+              "duration": 0.85,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
               "time": "end",
               "duration": 0.6,
-              "reversed": true
+              "reversed": true,
+              "easing": "quadratic-out"
             }
           ]
         },
@@ -81,63 +115,67 @@
           "name": "Subtitle-Line",
           "dynamic": true,
           "track": 4,
-          "time": 1.0,
-          "duration": 6.2,
+          "time": 0.95,
+          "duration": 6.25,
           "x": "50%",
-          "y": "52%",
-          "width": "76%",
-          "height": "7%",
+          "y": "54%",
+          "width": "70%",
+          "height": "6.5%",
           "x_alignment": "50%",
           "y_alignment": "50%",
           "font_family": "Playfair Display",
-          "font_style": "italic",
           "font_weight": "600",
-          "font_size": "3.6 vmin",
-          "fill_color": "#FFF5D4",
+          "font_size": "3.4 vmin",
+          "fill_color": "#865218",
           "text": "Pre-Wedding Sun, Music & Cocktails",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.8
+              "duration": 0.85,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
               "time": "end",
               "duration": 0.6,
-              "reversed": true
+              "reversed": true,
+              "easing": "quadratic-out"
             }
-          ]
+          ],
+          "font_style": "italic"
         },
         {
           "type": "text",
           "name": "Event-Date",
           "dynamic": true,
           "track": 5,
-          "time": 1.3,
-          "duration": 5.9,
+          "time": 1.25,
+          "duration": 5.95,
           "x": "50%",
           "y": "63%",
-          "width": "78%",
-          "height": "6%",
+          "width": "72%",
+          "height": "5.5%",
           "x_alignment": "50%",
           "y_alignment": "50%",
           "font_family": "Cinzel",
           "font_weight": "600",
-          "font_size": "3.3 vmin",
-          "fill_color": "#FFFFFF",
-          "text": "Friday, 12 February 2027 \u2022 12:30 PM",
+          "font_size": "3.1 vmin",
+          "fill_color": "#6F1A22",
+          "text": "Friday, 12 February 2027 • 12:30 PM",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.8
+              "duration": 0.85,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
               "time": "end",
               "duration": 0.6,
-              "reversed": true
+              "reversed": true,
+              "easing": "quadratic-out"
             }
           ]
         }
@@ -155,24 +193,56 @@
           "name": "Venue-Heading",
           "dynamic": true,
           "track": 2,
-          "time": 0.4,
-          "duration": 5.8,
+          "time": 0.35,
+          "duration": 5.85,
           "x": "50%",
-          "y": "30%",
-          "width": "76%",
-          "height": "6%",
+          "y": "31%",
+          "width": "70%",
+          "height": "5%",
           "x_alignment": "50%",
           "y_alignment": "50%",
           "font_family": "Cinzel",
-          "font_weight": "700",
-          "font_size": "4.2 vmin",
-          "fill_color": "#FFFFFF",
+          "font_weight": "600",
+          "font_size": "2.9 vmin",
+          "fill_color": "#865218",
           "text": "VENUE & DETAILS",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.8
+              "duration": 0.85,
+              "easing": "quadratic-out"
+            },
+            {
+              "type": "fade",
+              "time": "end",
+              "duration": 0.6,
+              "reversed": true,
+              "easing": "quadratic-out"
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "name": "Divider-Venue",
+          "track": 2,
+          "time": 0.5,
+          "duration": 5.7,
+          "x": "50%",
+          "y": "36.5%",
+          "width": "32%",
+          "height": "0%",
+          "x_anchor": "50%",
+          "y_anchor": "50%",
+          "path": "M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z",
+          "stroke_color": "#C48F2E",
+          "stroke_width": "0.28 vmin",
+          "animations": [
+            {
+              "type": "scale",
+              "time": 0,
+              "duration": 0.8,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
@@ -184,33 +254,35 @@
         },
         {
           "type": "text",
-          "name": "Event-Venue",
+          "name": "Venue-Details",
           "dynamic": true,
           "track": 3,
-          "time": 0.7,
-          "duration": 5.5,
+          "time": 0.65,
+          "duration": 5.55,
           "x": "50%",
-          "y": "44%",
-          "width": "78%",
-          "height": "12%",
+          "y": "47%",
+          "width": "72%",
+          "height": "13%",
           "x_alignment": "50%",
           "y_alignment": "50%",
           "font_family": "Playfair Display",
           "font_weight": "600",
           "font_size": "4.0 vmin",
-          "fill_color": "#FFF5D4",
-          "text": "Poolside Deck, Goa Resort",
+          "fill_color": "#6F1A22",
+          "text": "The Royal Heritage Palace, Jaipur",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.8
+              "duration": 0.85,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
               "time": "end",
               "duration": 0.6,
-              "reversed": true
+              "reversed": true,
+              "easing": "quadratic-out"
             }
           ]
         },
@@ -222,29 +294,32 @@
           "time": 1.0,
           "duration": 5.2,
           "x": "50%",
-          "y": "60%",
-          "width": "76%",
-          "height": "8%",
+          "y": "61%",
+          "width": "70%",
+          "height": "6%",
           "x_alignment": "50%",
           "y_alignment": "50%",
-          "font_family": "Cinzel",
-          "font_weight": "500",
-          "font_size": "3.0 vmin",
-          "fill_color": "#FFFFFF",
+          "font_family": "Playfair Display",
+          "font_weight": "600",
+          "font_size": "3.2 vmin",
+          "fill_color": "#865218",
           "text": "WITH BEST COMPLIMENTS FROM ALL FAMILY MEMBERS",
           "animations": [
             {
               "type": "fade",
               "time": 0,
-              "duration": 0.8
+              "duration": 0.85,
+              "easing": "quadratic-out"
             },
             {
               "type": "fade",
               "time": "end",
               "duration": 0.6,
-              "reversed": true
+              "reversed": true,
+              "easing": "quadratic-out"
             }
-          ]
+          ],
+          "font_style": "italic"
         }
       ]
     }

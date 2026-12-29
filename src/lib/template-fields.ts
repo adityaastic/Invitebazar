@@ -1,4 +1,4 @@
-import { TemplateItem } from "./constants";
+import type { TemplateItem } from "./constants";
 
 export interface EditableField {
   id: string;
@@ -90,6 +90,10 @@ function computeAspectRatio(
 export function formatFieldLabel(label: string): string {
   const parts = label.split("›");
   const raw = (parts[parts.length - 1] || label).trim();
+  const dedupMatch = /^(.*)#(\d+)$/.exec(raw);
+  if (dedupMatch) {
+    return `${dedupMatch[1].trim()} (${dedupMatch[2]})`;
+  }
   return raw;
 }
 
@@ -117,9 +121,17 @@ export function extractEditableFields(
   parentPath = "",
   dims = DEFAULT_DIMENSIONS,
   parentTime = 0,
-  parentDuration = 8
+  parentDuration = 8,
+  seenFieldIds = new Map<string, number>()
 ): EditableField[] {
   const result: EditableField[] = [];
+
+  const allocateUniqueFieldId = (rawName: string, suffix: "text" | "source") => {
+    const baseKey = `${rawName}.${suffix}`;
+    const count = (seenFieldIds.get(baseKey) || 0) + 1;
+    seenFieldIds.set(baseKey, count);
+    return count === 1 ? baseKey : `${rawName}#${count}.${suffix}`;
+  };
 
   for (const el of elements) {
     const rawName = String(el.name ?? el.id ?? "");
@@ -130,12 +142,16 @@ export function extractEditableFields(
 
     if (el.dynamic) {
       if (el.type === "image" || (el.source !== undefined && el.source !== null && el.type !== "video")) {
+        const fieldId = allocateUniqueFieldId(rawName, "source");
+        const count = seenFieldIds.get(`${rawName}.source`) || 1;
+        const displayName = count === 1 ? rawName : `${rawName}#${count}`;
+        const displayLabel = count === 1 ? fullLabel : `${fullLabel}#${count}`;
         result.push({
-          id: `${rawName}.source`,
-          label: fullLabel,
+          id: fieldId,
+          label: displayLabel,
           type: "image",
           value: typeof el.source === "string" && el.source.startsWith("http") ? el.source : "",
-          elementName: rawName,
+          elementName: displayName,
           aspectRatio: computeAspectRatio(el, dims),
           sceneTime: parentTime,
           sceneDuration: parentDuration,
@@ -145,12 +161,16 @@ export function extractEditableFields(
           height: typeof el.height === "string" ? el.height : "35%",
         });
       } else {
+        const fieldId = allocateUniqueFieldId(rawName, "text");
+        const count = seenFieldIds.get(`${rawName}.text`) || 1;
+        const displayName = count === 1 ? rawName : `${rawName}#${count}`;
+        const displayLabel = count === 1 ? fullLabel : `${fullLabel}#${count}`;
         result.push({
-          id: `${rawName}.text`,
-          label: fullLabel,
+          id: fieldId,
+          label: displayLabel,
           type: "text",
           value: typeof el.text === "string" ? el.text : "",
-          elementName: rawName,
+          elementName: displayName,
           sceneTime: parentTime,
           sceneDuration: parentDuration,
           x: typeof el.x === "string" ? el.x : "10%",
@@ -172,14 +192,14 @@ export function extractEditableFields(
         width: parseDimension(el.width, dims.width) ?? dims.width,
         height: parseDimension(el.height, dims.height) ?? dims.height,
       };
-      const isSceneComp = el.type === "composition" && typeof el.time === "number";
       result.push(
         ...extractEditableFields(
           el.elements as Record<string, unknown>[],
           fullLabel,
           nextDims,
-          isSceneComp ? Number(el.time) : elTime,
-          typeof el.duration === "number" ? Number(el.duration) : elDuration
+          elTime,
+          typeof el.duration === "number" ? Number(el.duration) : elDuration,
+          seenFieldIds
         )
       );
     }

@@ -18,6 +18,74 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
 TEMPLATE_MAKER_FONTS = Path(r"D:\template-maker\public\fonts")
 
+FONT_ALIAS_MAP: dict[str, str] = {
+    "cinzel": "Cinzel",
+    "cinzel decorative": "Cinzel Decorative",
+    "cookie": "Cookie",
+    "artifika": "Artifika",
+    "ropstone": "Cinzel",
+    "amdavad unicode": "Noto Serif Gujarati",
+    "hidayatullah demo": "Amiri",
+    "alhabsyi demo version": "Amiri",
+    "mutiara ramadhan demo": "Scheherazade New",
+    "hikmah ramadhan demo": "Scheherazade New",
+    "syamsiah arabic": "Amiri",
+    "brittany signature": "Great Vibes",
+    "candlescript demo version": "Alex Brush",
+    "back to black demo": "Pacifico",
+    "back to black bold demo": "Pacifico",
+    "blenda script": "Lobster Two",
+    "edwardian script itc": "Great Vibes",
+    "magnolia script": "Dancing Script",
+    "wedding paradise": "Great Vibes",
+    "playlist": "Sacramento",
+    "amoresa": "Parisienne",
+    "beautifully": "Allura",
+    "dandeleon vintage demo": "Alex Brush",
+    "grange sofany": "Parisienne",
+    "bagnard": "EB Garamond",
+    "bagnard sans": "Cinzel",
+    "catchy mager": "Playfair Display",
+    "agaramond regularsc": "EB Garamond",
+    "agrevuecyr-roman": "Cormorant Garamond",
+    "time roman": "Libre Baskerville",
+    "romic std": "Cormorant Garamond",
+    "ravenscroft": "Cinzel Decorative",
+    "grandi ligatura": "Cormorant Garamond",
+    "quentincaps": "Cinzel",
+    "augillion": "Playfair Display",
+    "aurora": "Cormorant Garamond",
+    "odessa let": "Playfair Display",
+    "canva sans": "Plus Jakarta Sans",
+    "lemon milk": "Montserrat",
+    "junction": "Plus Jakarta Sans",
+    "budmo": "Fredoka",
+    "hobo": "Fredoka",
+    "comic mono": "Space Mono",
+    "bonthing": "Montserrat",
+    "kylets": "Cinzel",
+    "thei personal use": "Playfair Display",
+}
+
+
+def resolve_font_family(raw_family: str) -> str:
+    clean = (raw_family or "").strip()
+    if not clean:
+        return "Cinzel"
+    return FONT_ALIAS_MAP.get(clean.lower(), clean)
+
+
+def parse_rotation_deg(val) -> float:
+    if isinstance(val, (int, float)):
+        return float(val)
+    if isinstance(val, str):
+        m = re.match(r"^(-?[\d.]+)\s*(?:°|deg)?$", val.strip(), re.I)
+        if m:
+            return float(m.group(1))
+    if isinstance(val, list) and val and isinstance(val[0], dict):
+        return parse_rotation_deg(val[0].get("value", 0))
+    return 0.0
+
 
 def clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else (hi if v > hi else v)
@@ -304,6 +372,31 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
     root_scale_x = []
     root_scale_y = []
     elements = []
+    seen_field_ids: dict[str, int] = {}
+
+    def allocate_field_id(raw_name: str, suffix: str, is_dynamic: bool) -> str:
+        base_key = f"{raw_name}.{suffix}"
+        if not is_dynamic:
+            return base_key
+        count = seen_field_ids.get(base_key, 0) + 1
+        seen_field_ids[base_key] = count
+        return base_key if count == 1 else f"{raw_name}#{count}.{suffix}"
+
+    def parse_anims(raw_anims) -> list[dict]:
+        out = []
+        for a in raw_anims or []:
+            if isinstance(a, dict):
+                tm = a.get("time", 0)
+                out.append({
+                    "type": str(a.get("type") or "fade"),
+                    "time": tm,
+                    "duration": float(a.get("duration") or 0.7),
+                    "easing": str(a.get("easing") or "quadratic-out"),
+                    "reversed": bool(a.get("reversed") or tm == "end"),
+                    "split": a.get("split"),
+                    "order": a.get("order"),
+                })
+        return out
 
     def walk(els, p_left, p_top, p_w, p_h, p_start, p_end, depth, ancestors):
         for el in els:
@@ -320,26 +413,34 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
             sy_base, sy_kf = parse_scale_keyframes(el.get("y_scale", 1.0), el_dur)
             x_base, x_kf = parse_dim_keyframes(el.get("x"), p_w, p_w * 0.5, el_dur)
             y_base, y_kf = parse_dim_keyframes(el.get("y"), p_h, p_h * 0.5, el_dur)
+            rot_deg = parse_rotation_deg(el.get("z_rotation") if el.get("z_rotation") is not None else el.get("rotation"))
 
-            raw_w = parse_dim(el.get("width"), p_w, p_w * (0.4 if tp == "image" else 1.0))
-            raw_h = parse_dim(el.get("height"), p_h, p_h * (0.25 if tp == "image" else 0.08))
-            base_w = max(16.0, raw_w if sx_kf else raw_w * sx_base)
-            base_h = max(16.0, raw_h if sy_kf else raw_h * sy_base)
+            raw_w = parse_dim(el.get("width"), p_w, p_w * (0.4 if tp == "image" else (0.3 if tp == "shape" else 1.0)))
+            raw_h = parse_dim(el.get("height"), p_h, p_h * (0.25 if tp == "image" else (0.0 if tp == "shape" else 0.08)))
+            min_dim = 0.0 if tp == "shape" else 16.0
+            base_w = max(min_dim, raw_w if sx_kf else raw_w * sx_base)
+            base_h = max(min_dim, raw_h if sy_kf else raw_h * sy_base)
 
             xa = parse_pct(el.get("x_anchor"), 0.5)
             ya = parse_pct(el.get("y_anchor"), 0.5)
-            bw = max(16.0, base_w * (sx_base if sx_kf else 1.0))
-            bh = max(16.0, base_h * (sy_base if sy_kf else 1.0))
+            bw = max(min_dim, base_w * (sx_base if sx_kf else 1.0))
+            bh = max(min_dim, base_h * (sy_base if sy_kf else 1.0))
             bleft = p_left + x_base - xa * bw
             btop = p_top + y_base - ya * bh
 
             if tp == "composition":
                 comp_w = parse_dim(el.get("width"), p_w, p_w) if el.get("width") is not None else p_w
                 comp_h = parse_dim(el.get("height"), p_h, p_h) if el.get("height") is not None else p_h
-                has_anim_tr = bool(x_kf or y_kf or sx_kf or sy_kf or sx_base != 1.0 or sy_base != 1.0)
+                comp_anims = parse_anims(el.get("animations"))
+                comp_op = parse_pct(el.get("opacity"), 1.0)
+                has_anim_tr = bool(
+                    x_kf or y_kf or sx_kf or sy_kf or sx_base != 1.0 or sy_base != 1.0
+                    or comp_anims or comp_op != 1.0
+                )
                 if has_anim_tr:
                     next_anc = list(ancestors) + [{
                         "startTime": start_t,
+                        "endTime": min(end_t, video_duration + 0.5),
                         "width": comp_w,
                         "height": comp_h,
                         "xAnchor": xa,
@@ -352,6 +453,8 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
                         "yKeyframes": [(kt, p_top + kv) for kt, kv in y_kf],
                         "scaleXKeyframes": sx_kf,
                         "scaleYKeyframes": sy_kf,
+                        "opacity": comp_op,
+                        "animations": comp_anims,
                     }]
                     comp_l, comp_t = 0.0, 0.0
                 else:
@@ -362,23 +465,11 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
                 walk(children, comp_l, comp_t, comp_w, comp_h, start_t, end_t, depth + 1, next_anc)
                 continue
 
-            if tp in ("text", "image"):
-                anims = []
-                for a in el.get("animations") or []:
-                    if isinstance(a, dict):
-                        tm = a.get("time", 0)
-                        anims.append({
-                            "type": str(a.get("type") or "fade"),
-                            "time": tm,
-                            "duration": float(a.get("duration") or 0.7),
-                            "easing": str(a.get("easing") or "quadratic-out"),
-                            "reversed": bool(a.get("reversed") or tm == "end"),
-                            "split": a.get("split"),
-                            "order": a.get("order"),
-                        })
+            if tp in ("text", "image", "shape"):
+                anims = parse_anims(el.get("animations"))
 
                 fc = el.get("fill_color")
-                fill_color = "#ffffff"
+                fill_color = "transparent" if tp == "shape" else "#ffffff"
                 fill_grad = None
                 if isinstance(fc, str):
                     fill_color = fc
@@ -404,14 +495,16 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
 
                 lh_raw = parse_pct(el.get("line_height"), 1.2)
                 lh = 1.2 if lh_raw < 0.6 else (lh_raw / 100.0 if lh_raw > 3.0 else lh_raw)
+                is_dyn = bool(el.get("dynamic"))
+                fid_suffix = "source" if tp == "image" else ("shape" if tp == "shape" else "text")
 
                 elements.append({
                     "id": str(el.get("id") or f"{name}_{len(elements)}"),
                     "name": name,
-                    "fieldId": f"{name}.{'source' if tp == 'image' else 'text'}",
+                    "fieldId": allocate_field_id(name, fid_suffix, is_dyn),
                     "type": tp,
-                    "dynamic": bool(el.get("dynamic")),
-                    "track": int(el.get("track") or (10 if tp == "text" else 5)),
+                    "dynamic": is_dyn,
+                    "track": int(el.get("track") or (10 if tp == "text" else (4 if tp == "shape" else 5))),
                     "startTime": start_t,
                     "endTime": min(end_t, video_duration + 0.5),
                     "ancestorTransforms": ancestors,
@@ -431,8 +524,9 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
                     "yKeyframes": y_kf,
                     "scaleXKeyframes": sx_kf,
                     "scaleYKeyframes": sy_kf,
+                    "rotationDeg": rot_deg,
                     "text": str(el.get("text") or ""),
-                    "fontFamily": str(el.get("font_family") or "Cinzel").strip(),
+                    "fontFamily": resolve_font_family(str(el.get("font_family") or "Cinzel")),
                     "fontWeight": fw,
                     "fontItalic": str(el.get("font_style") or "").lower() == "italic",
                     "fontSize": parse_font_size(el.get("font_size"), cw, ch),
@@ -445,12 +539,13 @@ def parse_renderscript(raw_json: dict, video_duration: float) -> dict:
                     "fillColor": fill_color,
                     "fillGradient": fill_grad,
                     "strokeColor": el.get("stroke_color"),
-                    "strokeWidth": parse_font_size(el.get("stroke_width"), cw, ch) or 0.0,
+                    "strokeWidth": parse_font_size(el.get("stroke_width"), cw, ch) or (2.0 if tp == "shape" else 0.0),
                     "shadowColor": el.get("shadow_color"),
                     "shadowBlur": parse_font_size(el.get("shadow_blur"), cw, ch) or 0.0,
                     "source": str(el.get("source") or ""),
+                    "shapePath": str(el.get("path") or ""),
                     "colorOverlay": el.get("color_overlay"),
-                    "borderRadius": parse_dim(el.get("border_radius"), min(bw, bh), 0.0),
+                    "borderRadius": parse_dim(el.get("border_radius"), min(bw or 100.0, bh or 100.0), 0.0),
                     "opacity": parse_pct(el.get("opacity"), 1.0),
                     "animations": anims,
                 })
@@ -534,13 +629,73 @@ def build_element_sprite(
     values: dict,
     style_overrides: dict,
     fonts: FontResolver,
+    script_has_ganesh_cue: bool = False,
+    script_width: float = 1080.0,
 ) -> dict | None:
     """Pre-renders an element into a tight RGBA sprite (with bounding box in output video pixels)
     for super-fast per-frame NumPy alpha compositing."""
     bx = el["boxLeft"] * scale_x
     by = el["boxTop"] * scale_y
-    bw = max(8.0, el["boxWidth"] * scale_x)
-    bh = max(8.0, el["boxHeight"] * scale_y)
+    bw = max(0.0 if el["type"] == "shape" else 8.0, el["boxWidth"] * scale_x)
+    bh = max(0.0 if el["type"] == "shape" else 8.0, el["boxHeight"] * scale_y)
+
+    if el["type"] == "shape":
+        stroke_col = parse_color_rgba(el.get("strokeColor") or el.get("colorOverlay") or "#d4af37")
+        fill_raw = el.get("fillColor")
+        fill_col = parse_color_rgba(fill_raw) if fill_raw and fill_raw != "transparent" else None
+        sw_px = max(2, int(round((el.get("strokeWidth") or 2.5) * min(scale_x, scale_y))))
+        raw_path = str(el.get("shapePath") or "").strip()
+        m_line = re.match(
+            r"^M\s*(-?[\d.]+)\s+(-?[\d.]+)\s+L\s*(-?[\d.]+)\s+(-?[\d.]+)\s*$",
+            raw_path,
+            re.I,
+        )
+        if m_line:
+            dx = (float(m_line.group(3)) - float(m_line.group(1))) * scale_x
+            dy = (float(m_line.group(4)) - float(m_line.group(2))) * scale_y
+            sx_pt = (el["parentLeft"] + el["baseX"]) * scale_x
+            sy_pt = (el["parentTop"] + el["baseY"]) * scale_y
+            x_min = min(sx_pt, sx_pt + dx) - sw_px - 2
+            y_min = min(sy_pt, sy_pt + dy) - sw_px - 2
+            iw = max(8, int(round(abs(dx) + sw_px * 2 + 6)))
+            ih = max(8, int(round(abs(dy) + sw_px * 2 + 6)))
+            img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+            d = ImageDraw.Draw(img)
+            d.line(
+                [(sx_pt - x_min, sy_pt - y_min), (sx_pt + dx - x_min, sy_pt + dy - y_min)],
+                fill=stroke_col,
+                width=sw_px,
+            )
+            return {
+                "el": el,
+                "x": int(round(x_min)),
+                "y": int(round(y_min)),
+                "rgba": np.array(img, dtype=np.float32),
+            }
+
+        pad = sw_px + 4
+        iw = max(8, int(round(bw)) + pad * 2)
+        ih = max(8, int(round(bh)) + pad * 2)
+        img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        if bh <= 2 and bw > 4:
+            d.line([(pad, pad), (pad + bw, pad)], fill=stroke_col, width=sw_px)
+        elif bw <= 2 and bh > 4:
+            d.line([(pad, pad), (pad, pad + bh)], fill=stroke_col, width=sw_px)
+        else:
+            d.rectangle(
+                [pad, pad, pad + max(1, bw), pad + max(1, bh)],
+                fill=fill_col,
+                outline=stroke_col if el.get("strokeColor") else None,
+                width=sw_px if el.get("strokeColor") else 0,
+            )
+        return {
+            "el": el,
+            "x": int(round(bx)) - pad,
+            "y": int(round(by)) - pad,
+            "rgba": np.array(img, dtype=np.float32),
+            "pad": pad,
+        }
 
     if el["type"] == "image":
         src = values.get(el["fieldId"], el["source"]) if el["dynamic"] else el["source"]
@@ -567,6 +722,18 @@ def build_element_sprite(
                 md.rounded_rectangle([0, 0, tw - 1, th - 1], radius=min(br, min(tw, th) / 2), fill=255)
                 cropped.putalpha(mask)
 
+            rot_deg = float(el.get("rotationDeg") or 0.0)
+            if abs(rot_deg) > 0.05:
+                cropped = cropped.rotate(-rot_deg, resample=Image.Resampling.BICUBIC, expand=True)
+                cx_g = int(round(bx + bw / 2.0))
+                cy_g = int(round(by + bh / 2.0))
+                return {
+                    "el": el,
+                    "x": cx_g - cropped.width // 2,
+                    "y": cy_g - cropped.height // 2,
+                    "rgba": np.array(cropped, dtype=np.float32),
+                }
+
             return {
                 "el": el,
                 "x": int(round(bx)),
@@ -575,12 +742,22 @@ def build_element_sprite(
             }
         elif not el["dynamic"]:
             aspect = bw / max(1.0, bh)
+            cx_norm = (el["boxLeft"] + el["boxWidth"] / 2.0) / max(1.0, script_width)
+            is_centered = 0.38 <= cx_norm <= 0.62
             r2_base = os.environ.get(
                 "NEXT_PUBLIC_R2_PUBLIC_URL",
                 "https://pub-f17751d8864f4e24b38afbcde69211b7.r2.dev",
             ).rstrip("/")
             medallion_path = Path(__file__).resolve().parent.parent / "public" / "ornaments" / "ganesh-medallion.png"
-            if bw >= 140 * scale_x and bh >= 140 * scale_y and 0.55 <= aspect <= 1.85:
+            is_medallion = (
+                script_has_ganesh_cue
+                and is_centered
+                and not el.get("colorOverlay")
+                and 140.0 <= el["boxWidth"] <= 480.0
+                and 140.0 <= el["boxHeight"] <= 480.0
+                and 0.65 <= aspect <= 1.5
+            )
+            if is_medallion:
                 med = (
                     Image.open(medallion_path).convert("RGBA")
                     if medallion_path.exists()
@@ -597,32 +774,32 @@ def build_element_sprite(
                         "y": cy_glob - size // 2,
                         "rgba": np.array(med_resized, dtype=np.float32),
                     }
-            # Subtle vector ornamental divider matching color_overlay (gold fallback if unspecified)
-            col = parse_color_rgba(el.get("colorOverlay") or "#9a7b2c")
-            max_alpha = 220 if el.get("colorOverlay") else 135
-            half_w = int(round(min(180 * scale_x, max(46 * scale_x, min(bw, bh) * 0.72))))
-            sw = half_w * 2 + 16
-            sh = max(24, int(round(24 * scale_y)))
-            img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-            d = ImageDraw.Draw(img)
-            cx_l, cy_l = sw // 2, sh // 2
-            for dx in range(-half_w, half_w + 1):
-                fade = 1.0 - abs(dx) / max(1, half_w)
-                a = int(round(max_alpha * min(1.0, fade * 1.4)))
-                d.rectangle([cx_l + dx, cy_l - 1, cx_l + dx, cy_l], fill=(col[0], col[1], col[2], a))
-            r_d = max(3, int(round(5 * scale_y)))
-            d.polygon(
-                [(cx_l, cy_l - r_d), (cx_l + r_d, cy_l), (cx_l, cy_l + r_d), (cx_l - r_d, cy_l)],
-                fill=(col[0], col[1], col[2], min(240, max_alpha + 20)),
-            )
-            cx_glob = int(round(bx + bw / 2.0))
-            cy_glob = int(round(by + bh / 2.0))
-            return {
-                "el": el,
-                "x": cx_glob - sw // 2,
-                "y": cy_glob - sh // 2,
-                "rgba": np.array(img, dtype=np.float32),
-            }
+            if is_centered and (aspect >= 1.7 or (bool(el.get("colorOverlay")) and max(el["boxWidth"], el["boxHeight"]) <= 280.0)):
+                col = parse_color_rgba(el.get("colorOverlay") or "#9a7b2c")
+                max_alpha = 220 if el.get("colorOverlay") else 135
+                half_w = int(round(min(180 * scale_x, max(46 * scale_x, min(bw, bh) * 0.72))))
+                sw = half_w * 2 + 16
+                sh = max(24, int(round(24 * scale_y)))
+                img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+                d = ImageDraw.Draw(img)
+                cx_l, cy_l = sw // 2, sh // 2
+                for dx in range(-half_w, half_w + 1):
+                    fade = 1.0 - abs(dx) / max(1, half_w)
+                    a = int(round(max_alpha * min(1.0, fade * 1.4)))
+                    d.rectangle([cx_l + dx, cy_l - 1, cx_l + dx, cy_l], fill=(col[0], col[1], col[2], a))
+                r_d = max(3, int(round(5 * scale_y)))
+                d.polygon(
+                    [(cx_l, cy_l - r_d), (cx_l + r_d, cy_l), (cx_l, cy_l + r_d), (cx_l - r_d, cy_l)],
+                    fill=(col[0], col[1], col[2], min(240, max_alpha + 20)),
+                )
+                cx_glob = int(round(bx + bw / 2.0))
+                cy_glob = int(round(by + bh / 2.0))
+                return {
+                    "el": el,
+                    "x": cx_glob - sw // 2,
+                    "y": cy_glob - sh // 2,
+                    "rgba": np.array(img, dtype=np.float32),
+                }
         return None
 
     if el["type"] == "text":
@@ -632,7 +809,7 @@ def build_element_sprite(
             return None
 
         ov = style_overrides.get(el["fieldId"]) or {}
-        fam = ov.get("fontFamily") or el["fontFamily"] or "Cinzel"
+        fam = resolve_font_family(ov.get("fontFamily") or el["fontFamily"] or "Cinzel")
         fw = 700 if ov.get("bold") else el["fontWeight"]
         italic = bool(ov.get("italic")) if "italic" in ov else el["fontItalic"]
         size_scale = float(ov.get("fontSizeScale") or 1.0)
@@ -756,11 +933,11 @@ def build_element_sprite(
     return None
 
 
-def compute_anim(el: dict, t: float) -> tuple[float, float, str]:
-    local_t = t - el["startTime"]
-    rem = el["endTime"] - t
-    enter_anim = next((a for a in el["animations"] if not a["reversed"] and a["time"] != "end"), None)
-    exit_anim = next((a for a in el["animations"] if a["reversed"] or a["time"] == "end"), None)
+def compute_anim_window(animations: list[dict], start_t: float, end_t: float, t: float) -> tuple[float, float, str]:
+    local_t = t - start_t
+    rem = end_t - t
+    enter_anim = next((a for a in animations if not a["reversed"] and a["time"] != "end"), None)
+    exit_anim = next((a for a in animations if a["reversed"] or a["time"] == "end"), None)
 
     enter_p = 1.0
     if enter_anim:
@@ -768,8 +945,13 @@ def compute_anim(el: dict, t: float) -> tuple[float, float, str]:
         enter_p = apply_easing((local_t - st) / max(0.05, enter_anim["duration"]), enter_anim["easing"])
 
     exit_p = 1.0
-    if exit_anim and rem < exit_anim["duration"]:
-        exit_p = apply_easing(rem / max(0.05, exit_anim["duration"]), exit_anim["easing"])
+    if exit_anim:
+        exit_dur = max(0.05, exit_anim["duration"])
+        exit_start_local = float(exit_anim["time"]) if isinstance(exit_anim["time"], (int, float)) else (end_t - start_t - exit_dur)
+        if local_t >= exit_start_local:
+            exit_p = apply_easing(max(0.0, exit_start_local + exit_dur - local_t) / exit_dur, exit_anim["easing"])
+        elif exit_anim["time"] == "end" and rem < exit_dur:
+            exit_p = apply_easing(rem / exit_dur, exit_anim["easing"])
 
     active_type = ""
     if enter_p < 0.999 and enter_anim:
@@ -780,11 +962,26 @@ def compute_anim(el: dict, t: float) -> tuple[float, float, str]:
     return enter_p, exit_p, active_type
 
 
+def compute_anim(el: dict, t: float) -> tuple[float, float, str]:
+    return compute_anim_window(el["animations"], el["startTime"], el["endTime"], t)
+
+
 def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: float = 1.0, scale_y: float = 1.0):
     el = sprite["el"]
     enter_p, exit_p, active_type = compute_anim(el, t)
     p = min(enter_p, exit_p)
-    alpha_scale = el["opacity"] * p
+
+    ancestors = el.get("ancestorTransforms") or []
+    anc_alpha = 1.0
+    for tr in ancestors:
+        anc_alpha *= float(tr.get("opacity", 1.0))
+        if tr.get("animations"):
+            a_ep, a_xp, _ = compute_anim_window(tr["animations"], tr["startTime"], tr.get("endTime", el["endTime"]), t)
+            anc_alpha *= min(a_ep, a_xp)
+            if anc_alpha <= 0.005:
+                return
+
+    alpha_scale = el["opacity"] * anc_alpha * p
     if alpha_scale <= 0.005:
         return
 
@@ -861,7 +1058,7 @@ def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: flo
         sweep_x = (sw + feather) * p
         xs = np.arange(sx0, sx1, dtype=np.float32)
         wmask = np.clip((sweep_x - xs) / feather, 0.0, 1.0)[None, :, None]
-        a = (sub[:, :, 3:4] / 255.0) * el["opacity"] * wmask
+        a = (sub[:, :, 3:4] / 255.0) * el["opacity"] * anc_alpha * wmask
 
     bgr = sub[:, :, 2::-1]
     roi = frame[iy0:iy1, ix0:ix1].astype(np.float32)
@@ -899,16 +1096,50 @@ def render_invitation(
     elif quality == "fast":
         out_w, out_h = 720, 1280
     else:
-        out_w, out_h = in_w, in_h
+        # Always export crisp native Full-HD (at least 1080x1920 for portrait)
+        out_w = max(in_w, 1080)
+        out_h = max(in_h, 1920)
+        if out_w % 2 != 0:
+            out_w += 1
+        if out_h % 2 != 0:
+            out_h += 1
 
     script = parse_renderscript(raw_source, video_dur)
     scale_x = out_w / script["width"]
     scale_y = out_h / script["height"]
 
     fonts = FontResolver(fonts_dir)
+    all_text_blob = " ".join(
+        f"{e.get('name', '')} {e.get('text', '')}"
+        for e in script["elements"]
+        if e.get("type") == "text"
+    )
+    has_non_hindu = bool(
+        re.search(
+            r"\b(nikah|bismillah|allah|quran|mashallah|inshallah|walima|eid|mubarak|christian|church|jesus|christ|holy matrimony|anand karaj|waheguru|ik onkar|gurudwara|sikh|jain|parna|navkar|namokar|mahavir|jinendra|tapasya|tapasvi|derasar|varsitap|paryushan|tirthankar|birthday|baby shower|gender reveal|pool party|cocktail|retirement)\b|(જિનેન્દ્ર|પારણા|તપસ્યા|વર્ષીતપ|દેરાસર|જૈન|जिनेंद्र|पारणा|तपस्या|जैन)",
+            all_text_blob,
+            re.I,
+        )
+    )
+    script_has_ganesh_cue = (not has_non_hindu) and bool(
+        re.search(
+            r"(श्री\s*गणेश|गणेशाय|ganesh|ganpati|bappa|shlok|namah|mantra|ॐ)",
+            all_text_blob,
+            re.I,
+        )
+    )
     sprites = []
     for el in script["elements"]:
-        sp = build_element_sprite(el, scale_x, scale_y, values, style_overrides, fonts)
+        sp = build_element_sprite(
+            el,
+            scale_x,
+            scale_y,
+            values,
+            style_overrides,
+            fonts,
+            script_has_ganesh_cue=script_has_ganesh_cue,
+            script_width=script["width"],
+        )
         if sp is not None:
             sprites.append(sp)
 
@@ -920,9 +1151,11 @@ def render_invitation(
         "-i", "-",
         "-i", str(video_path),
         "-map", "0:v:0", "-map", "1:a:0?",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "19",
+        "-c:v", "libx264", "-preset", "medium" if quality == "hd" else "fast",
+        "-crf", "17" if quality == "hd" else "19",
+        "-profile:v", "high", "-level", "4.2",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-        "-c:a", "aac", "-b:a", "192k",
+        "-c:a", "aac", "-b:a", "256k" if quality == "hd" else "192k",
         "-shortest",
         str(out_path),
     ]
@@ -937,7 +1170,8 @@ def render_invitation(
             t = f_idx / fps
 
             if frame.shape[1] != out_w or frame.shape[0] != out_h:
-                frame = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                interp = cv2.INTER_LANCZOS4 if out_w > frame.shape[1] else cv2.INTER_AREA
+                frame = cv2.resize(frame, (out_w, out_h), interpolation=interp)
 
             # Composite all active elements at timestamp t
             for sp in sprites:

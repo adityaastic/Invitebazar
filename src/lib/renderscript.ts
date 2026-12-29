@@ -1,5 +1,6 @@
 import type { FieldStyleOverride } from "@/components/editor/exportRenderer";
 import { r2ImageUrl } from "@/lib/media";
+import { resolveFontFamily } from "@/lib/fonts";
 
 export interface KeyframeStop {
   time: number;
@@ -34,10 +35,15 @@ export interface CompositionTransform {
   baseY: number;
   baseScaleX: number;
   baseScaleY: number;
+  baseRotation: number;
   xKeyframes: KeyframeStop[];
   yKeyframes: KeyframeStop[];
   scaleXKeyframes: KeyframeStop[];
   scaleYKeyframes: KeyframeStop[];
+  rotationKeyframes: KeyframeStop[];
+  opacity: number;
+  opacityKeyframes: KeyframeStop[];
+  animations: ElementAnimation[];
 }
 
 export interface RenderElement {
@@ -63,6 +69,9 @@ export interface RenderElement {
   yKeyframes: KeyframeStop[];
   scaleXKeyframes: KeyframeStop[];
   scaleYKeyframes: KeyframeStop[];
+  baseRotation: number;
+  rotationKeyframes: KeyframeStop[];
+  opacityKeyframes: KeyframeStop[];
   // Resolved initial box (for non-keyframed fallback)
   boxLeft: number;
   boxTop: number;
@@ -96,6 +105,7 @@ export interface RenderElement {
   shadowY: number;
   // Image / shape styling
   source?: string;
+  shapePath?: string;
   colorOverlay?: string;
   borderRadius?: number;
   opacity: number;
@@ -135,16 +145,21 @@ function parsePct(val: unknown, fallback: number): number {
   return fallback;
 }
 
-function parseDim(val: unknown, total: number, fallback: number): number {
+function parseDim(
+  val: unknown,
+  total: number,
+  fallback: number,
+  vminBase = 1080
+): number {
   if (val == null) return fallback;
   if (typeof val === "number" && Number.isFinite(val)) return val;
   if (typeof val === "string") {
     const s = val.trim();
     const pct = /^(-?[\d.]+)\s*%$/.exec(s);
     if (pct) return (parseFloat(pct[1]) / 100) * total;
-    const vmin = /^(-?[\d.]+)\s*vmin$/.exec(s);
-    if (vmin) return (parseFloat(vmin[1]) / 100) * Math.min(total, 1080);
-    const px = /^(-?[\d.]+)\s*(?:px)?$/.exec(s);
+    const vmin = /^(-?[\d.]+)\s*vmin$/i.exec(s);
+    if (vmin) return (parseFloat(vmin[1]) / 100) * vminBase;
+    const px = /^(-?[\d.]+)\s*(?:px)?$/i.exec(s);
     if (px) return parseFloat(px[1]);
   }
   return fallback;
@@ -154,7 +169,8 @@ function parseDimKeyframes(
   val: unknown,
   total: number,
   fallback: number,
-  elDuration = 10
+  elDuration = 10,
+  vminBase = 1080
 ): {
   base: number;
   keyframes: KeyframeStop[];
@@ -172,7 +188,7 @@ function parseDimKeyframes(
               : 0;
         stops.push({
           time: t,
-          value: parseDim(obj.value, total, fallback),
+          value: parseDim(obj.value, total, fallback, vminBase),
           easing: typeof obj.easing === "string" ? obj.easing : "quadratic-in-out",
         });
       }
@@ -184,9 +200,80 @@ function parseDimKeyframes(
     };
   }
   return {
-    base: parseDim(val, total, fallback),
+    base: parseDim(val, total, fallback, vminBase),
     keyframes: [],
   };
+}
+
+function parseRotationDeg(val: unknown): number {
+  if (typeof val === "number" && Number.isFinite(val)) return val;
+  if (typeof val === "string") {
+    const m = /^(-?[\d.]+)\s*(?:°|deg)?$/i.exec(val.trim());
+    if (m) return parseFloat(m[1]);
+  }
+  return 0;
+}
+
+function parseRotationKeyframes(
+  val: unknown,
+  elDuration = 10
+): { base: number; keyframes: KeyframeStop[] } {
+  if (Array.isArray(val)) {
+    const stops: KeyframeStop[] = [];
+    for (const item of val) {
+      if (item && typeof item === "object") {
+        const obj = item as Record<string, unknown>;
+        const t =
+          obj.time === "end"
+            ? elDuration
+            : typeof obj.time === "number"
+              ? obj.time
+              : 0;
+        stops.push({
+          time: t,
+          value: parseRotationDeg(obj.value),
+          easing: typeof obj.easing === "string" ? obj.easing : "quadratic-in-out",
+        });
+      }
+    }
+    stops.sort((a, b) => a.time - b.time);
+    return {
+      base: stops.length > 0 ? stops[0].value : 0,
+      keyframes: stops,
+    };
+  }
+  return { base: parseRotationDeg(val), keyframes: [] };
+}
+
+function parseOpacityKeyframes(
+  val: unknown,
+  elDuration = 10
+): { base: number; keyframes: KeyframeStop[] } {
+  if (Array.isArray(val)) {
+    const stops: KeyframeStop[] = [];
+    for (const item of val) {
+      if (item && typeof item === "object") {
+        const obj = item as Record<string, unknown>;
+        const t =
+          obj.time === "end"
+            ? elDuration
+            : typeof obj.time === "number"
+              ? obj.time
+              : 0;
+        stops.push({
+          time: t,
+          value: parsePct(obj.value, 1),
+          easing: typeof obj.easing === "string" ? obj.easing : "quadratic-in-out",
+        });
+      }
+    }
+    stops.sort((a, b) => a.time - b.time);
+    return {
+      base: stops.length > 0 ? stops[0].value : 1,
+      keyframes: stops,
+    };
+  }
+  return { base: parsePct(val, 1), keyframes: [] };
 }
 
 function parseFontSize(val: unknown, canvasW: number, canvasH: number): number | undefined {
@@ -377,14 +464,30 @@ export function parseRenderScript(
   const src = (rawJson.source as Record<string, unknown>) || rawJson;
   const width = typeof src.width === "number" ? src.width : 1080;
   const height = typeof src.height === "number" ? src.height : 1920;
+  const vminBase = Math.min(width, height);
   const fps = typeof src.frame_rate === "number" ? src.frame_rate : 30;
+  const explicitDuration =
+    typeof src.duration === "number" && src.duration > 0 ? src.duration : 0;
 
   const rootScaleX: KeyframeStop[] = [];
   const rootScaleY: KeyframeStop[] = [];
-  let maxTime = fallbackDuration;
+  let maxTime = explicitDuration > 0 ? explicitDuration : fallbackDuration;
   const elements: RenderElement[] = [];
   const fontSet = new Set<string>();
   const sceneMap = new Map<string, RenderSceneSummary>();
+  const seenFieldIds = new Map<string, number>();
+
+  const allocateFieldId = (
+    rawName: string,
+    suffix: "text" | "source",
+    isDynamic: boolean
+  ) => {
+    const baseKey = `${rawName}.${suffix}`;
+    if (!isDynamic) return baseKey;
+    const count = (seenFieldIds.get(baseKey) || 0) + 1;
+    seenFieldIds.set(baseKey, count);
+    return count === 1 ? baseKey : `${rawName}#${count}.${suffix}`;
+  };
 
   function walk(
     els: Record<string, unknown>[],
@@ -407,7 +510,7 @@ export function parseRenderScript(
       const endTime = Number.isFinite(parentEnd) ? Math.min(parentEnd, rawEnd) : rawEnd;
       const elDuration = Number.isFinite(endTime)
         ? Math.max(0.1, endTime - startTime)
-        : fallbackDuration;
+        : explicitDuration || fallbackDuration;
 
       if (Number.isFinite(endTime) && endTime > maxTime) {
         maxTime = endTime;
@@ -415,11 +518,26 @@ export function parseRenderScript(
 
       const sxParsed = parseScaleKeyframes(el.x_scale, elDuration);
       const syParsed = parseScaleKeyframes(el.y_scale, elDuration);
-      const xParsed = parseDimKeyframes(el.x, parentW, parentW * 0.5, elDuration);
-      const yParsed = parseDimKeyframes(el.y, parentH, parentH * 0.5, elDuration);
+      const xParsed = parseDimKeyframes(el.x, parentW, parentW * 0.5, elDuration, vminBase);
+      const yParsed = parseDimKeyframes(el.y, parentH, parentH * 0.5, elDuration, vminBase);
+      const rotParsed = parseRotationKeyframes(
+        el.z_rotation ?? el.rotation,
+        elDuration
+      );
+      const opParsed = parseOpacityKeyframes(el.opacity, elDuration);
 
-      const rawW = parseDim(el.width, parentW, tp === "image" ? parentW * 0.4 : parentW);
-      const rawH = parseDim(el.height, parentH, tp === "image" ? parentH * 0.25 : parentH * 0.08);
+      const rawW = parseDim(
+        el.width,
+        parentW,
+        tp === "image" ? parentW * 0.4 : tp === "shape" ? parentW * 0.3 : parentW,
+        vminBase
+      );
+      const rawH = parseDim(
+        el.height,
+        parentH,
+        tp === "image" ? parentH * 0.25 : tp === "shape" ? 0 : parentH * 0.08,
+        vminBase
+      );
       // If scale is static, bake into baseWidth/baseHeight; if keyframed, keep baseWidth unscaled and apply scaleKeyframes at runtime
       const baseWidth = sxParsed.keyframes.length > 0 ? rawW : rawW * sxParsed.base;
       const baseHeight = syParsed.keyframes.length > 0 ? rawH : rawH * syParsed.base;
@@ -427,21 +545,34 @@ export function parseRenderScript(
       const xAnchor = parsePct(el.x_anchor, 0.5);
       const yAnchor = parsePct(el.y_anchor, 0.5);
 
-      const initW = Math.max(16, baseWidth * (sxParsed.keyframes.length > 0 ? sxParsed.base : 1));
-      const initH = Math.max(16, baseHeight * (syParsed.keyframes.length > 0 ? syParsed.base : 1));
+      const minBoxDim = tp === "shape" ? 0 : 16;
+      const initW = Math.max(
+        minBoxDim,
+        baseWidth * (sxParsed.keyframes.length > 0 ? sxParsed.base : 1)
+      );
+      const initH = Math.max(
+        minBoxDim,
+        baseHeight * (syParsed.keyframes.length > 0 ? syParsed.base : 1)
+      );
       const boxLeft = parentLeft + xParsed.base - xAnchor * initW;
       const boxTop = parentTop + yParsed.base - yAnchor * initH;
 
       if (tp === "composition") {
-        const compW = el.width != null ? parseDim(el.width, parentW, parentW) : parentW;
-        const compH = el.height != null ? parseDim(el.height, parentH, parentH) : parentH;
+        const compW = el.width != null ? parseDim(el.width, parentW, parentW, vminBase) : parentW;
+        const compH = el.height != null ? parseDim(el.height, parentH, parentH, vminBase) : parentH;
+        const compAnims = parseAnimations(el.animations);
         const hasAnimatedTransform =
           xParsed.keyframes.length > 0 ||
           yParsed.keyframes.length > 0 ||
           sxParsed.keyframes.length > 0 ||
           syParsed.keyframes.length > 0 ||
           sxParsed.base !== 1 ||
-          syParsed.base !== 1;
+          syParsed.base !== 1 ||
+          rotParsed.base !== 0 ||
+          rotParsed.keyframes.length > 0 ||
+          opParsed.base !== 1 ||
+          opParsed.keyframes.length > 0 ||
+          compAnims.length > 0;
 
         let nextAncestors = ancestors;
         let childParentLeft =
@@ -454,7 +585,9 @@ export function parseRenderScript(
             ...ancestors,
             {
               startTime,
-              endTime: Number.isFinite(endTime) ? endTime : maxTime,
+              endTime: Number.isFinite(endTime)
+                ? endTime
+                : explicitDuration || maxTime || fallbackDuration,
               width: compW,
               height: compH,
               xAnchor,
@@ -463,6 +596,7 @@ export function parseRenderScript(
               baseY: parentTop + (el.y != null ? yParsed.base : yAnchor * compH),
               baseScaleX: sxParsed.base,
               baseScaleY: syParsed.base,
+              baseRotation: rotParsed.base,
               xKeyframes: xParsed.keyframes.map((k) => ({
                 ...k,
                 value: parentLeft + k.value,
@@ -473,6 +607,10 @@ export function parseRenderScript(
               })),
               scaleXKeyframes: sxParsed.keyframes,
               scaleYKeyframes: syParsed.keyframes,
+              rotationKeyframes: rotParsed.keyframes,
+              opacity: opParsed.base,
+              opacityKeyframes: opParsed.keyframes,
+              animations: compAnims,
             },
           ];
           childParentLeft = 0;
@@ -493,16 +631,18 @@ export function parseRenderScript(
 
         if (typeof el.time === "number" && hasDynamicDescendant(children)) {
           const sceneEnd = Number.isFinite(endTime) ? endTime : startTime + 6;
+          const sceneSpan = Math.max(0.5, sceneEnd - startTime);
           const sceneKey = `${startTime.toFixed(2)}_${sceneEnd.toFixed(2)}`;
           if (!sceneMap.has(sceneKey)) {
+            const safeEndOffset = Math.min(0.5, sceneSpan * 0.25);
             sceneMap.set(sceneKey, {
               index: sceneMap.size,
               name,
               startTime,
               endTime: sceneEnd,
               previewTime: Math.min(
-                sceneEnd - 0.5,
-                startTime + Math.min(6.8, (sceneEnd - startTime) * 0.58)
+                sceneEnd - safeEndOffset,
+                startTime + Math.min(6.8, sceneSpan * 0.52)
               ),
             });
           }
@@ -523,7 +663,9 @@ export function parseRenderScript(
       }
 
       if (tp === "text") {
-        const fontFamily = typeof el.font_family === "string" ? el.font_family.trim() : "Cinzel";
+        const rawFontFamily =
+          typeof el.font_family === "string" ? el.font_family.trim() : "Cinzel";
+        const fontFamily = resolveFontFamily(rawFontFamily);
         if (fontFamily) fontSet.add(fontFamily);
 
         const rawWeight = el.font_weight;
@@ -539,16 +681,17 @@ export function parseRenderScript(
         const lineHeightPct = parsePct(el.line_height, 1.2);
         const lineHeight =
           lineHeightPct < 0.6 ? 1.2 : lineHeightPct > 3 ? lineHeightPct / 100 : lineHeightPct;
+        const isDynamic = Boolean(el.dynamic);
 
         elements.push({
           id: String(el.id || `${name}_${elements.length}`),
           name,
-          fieldId: `${name}.text`,
+          fieldId: allocateFieldId(name, "text", isDynamic),
           type: "text",
-          dynamic: Boolean(el.dynamic),
+          dynamic: isDynamic,
           track: typeof el.track === "number" ? el.track : 10,
           startTime,
-          endTime: Number.isFinite(endTime) ? endTime : maxTime,
+          endTime: Number.isFinite(endTime) ? endTime : Number.POSITIVE_INFINITY,
           ancestorTransforms: ancestors,
           parentLeft,
           parentTop,
@@ -562,6 +705,9 @@ export function parseRenderScript(
           yKeyframes: yParsed.keyframes,
           scaleXKeyframes: sxParsed.keyframes,
           scaleYKeyframes: syParsed.keyframes,
+          baseRotation: rotParsed.base,
+          rotationKeyframes: rotParsed.keyframes,
+          opacityKeyframes: opParsed.keyframes,
           boxLeft,
           boxTop,
           boxWidth: Math.max(20, initW),
@@ -590,7 +736,7 @@ export function parseRenderScript(
           shadowBlur: parseFontSize(el.shadow_blur, width, height) || 0,
           shadowX: parseFontSize(el.shadow_x, width, height) || 0,
           shadowY: parseFontSize(el.shadow_y, width, height) || 0,
-          opacity: parsePct(el.opacity, 1),
+          opacity: opParsed.base,
           animations: parseAnimations(el.animations),
         });
       } else if (tp === "image") {
@@ -599,12 +745,12 @@ export function parseRenderScript(
         elements.push({
           id: String(el.id || `${name}_${elements.length}`),
           name,
-          fieldId: `${name}.source`,
+          fieldId: allocateFieldId(name, "source", isDynamic),
           type: "image",
           dynamic: isDynamic,
           track: typeof el.track === "number" ? el.track : 5,
           startTime,
-          endTime: Number.isFinite(endTime) ? endTime : maxTime,
+          endTime: Number.isFinite(endTime) ? endTime : Number.POSITIVE_INFINITY,
           ancestorTransforms: ancestors,
           parentLeft,
           parentTop,
@@ -618,6 +764,9 @@ export function parseRenderScript(
           yKeyframes: yParsed.keyframes,
           scaleXKeyframes: sxParsed.keyframes,
           scaleYKeyframes: syParsed.keyframes,
+          baseRotation: rotParsed.base,
+          rotationKeyframes: rotParsed.keyframes,
+          opacityKeyframes: opParsed.keyframes,
           boxLeft,
           boxTop,
           boxWidth: Math.max(16, initW),
@@ -637,8 +786,61 @@ export function parseRenderScript(
           shadowY: 0,
           source: rawSrc,
           colorOverlay: typeof el.color_overlay === "string" ? el.color_overlay : undefined,
-          borderRadius: parseDim(el.border_radius, Math.min(initW, initH), 0),
-          opacity: parsePct(el.opacity, 1),
+          borderRadius: parseDim(el.border_radius, Math.min(initW, initH), 0, vminBase),
+          opacity: opParsed.base,
+          animations: parseAnimations(el.animations),
+        });
+      } else if (tp === "shape") {
+        const fill =
+          el.fill_color != null ? parseFill(el) : { color: "transparent" };
+        elements.push({
+          id: String(el.id || `${name}_${elements.length}`),
+          name,
+          fieldId: `${name}.shape`,
+          type: "shape",
+          dynamic: false,
+          track: typeof el.track === "number" ? el.track : 4,
+          startTime,
+          endTime: Number.isFinite(endTime) ? endTime : Number.POSITIVE_INFINITY,
+          ancestorTransforms: ancestors,
+          parentLeft,
+          parentTop,
+          baseX: xParsed.base,
+          baseY: yParsed.base,
+          baseWidth: Math.max(0, baseWidth),
+          baseHeight: Math.max(0, baseHeight),
+          xAnchor,
+          yAnchor,
+          xKeyframes: xParsed.keyframes,
+          yKeyframes: yParsed.keyframes,
+          scaleXKeyframes: sxParsed.keyframes,
+          scaleYKeyframes: syParsed.keyframes,
+          baseRotation: rotParsed.base,
+          rotationKeyframes: rotParsed.keyframes,
+          opacityKeyframes: opParsed.keyframes,
+          boxLeft,
+          boxTop,
+          boxWidth: Math.max(0, initW),
+          boxHeight: Math.max(0, initH),
+          text: "",
+          fontFamily: "Cinzel",
+          fontWeight: 500,
+          fontItalic: false,
+          lineHeight: 1.2,
+          letterSpacing: 0,
+          xAlignment: 0.5,
+          yAlignment: 0.5,
+          fillColor: fill.color,
+          fillGradient: fill.gradient,
+          strokeColor: typeof el.stroke_color === "string" ? el.stroke_color : undefined,
+          strokeWidth: parseFontSize(el.stroke_width, width, height) || 2,
+          shadowBlur: 0,
+          shadowX: 0,
+          shadowY: 0,
+          shapePath: typeof el.path === "string" ? el.path : undefined,
+          colorOverlay: typeof el.color_overlay === "string" ? el.color_overlay : undefined,
+          borderRadius: parseDim(el.border_radius, Math.min(initW || 100, initH || 100), 0, vminBase),
+          opacity: opParsed.base,
           animations: parseAnimations(el.animations),
         });
       }
@@ -650,9 +852,27 @@ export function parseRenderScript(
     : [];
   walk(rootEls, 0, 0, width, height, 0, Number.POSITIVE_INFINITY, 0, []);
 
+  if (maxTime <= 0) {
+    maxTime = fallbackDuration;
+  }
+
+  for (const el of elements) {
+    if (Number.isFinite(el.startTime) && el.startTime >= maxTime) {
+      maxTime = el.startTime + 6;
+    }
+  }
+
   for (const el of elements) {
     if (!Number.isFinite(el.endTime) || el.endTime > maxTime) {
       el.endTime = maxTime;
+    }
+    if (el.endTime <= el.startTime) {
+      el.endTime = Math.max(maxTime, el.startTime + 4);
+    }
+    for (const tr of el.ancestorTransforms) {
+      if (!Number.isFinite(tr.endTime) || tr.endTime > maxTime) {
+        tr.endTime = maxTime;
+      }
     }
   }
 
@@ -830,34 +1050,6 @@ function drawOrnamentalDivider(
   ctx.restore();
 }
 
-function computeAnimationState(el: RenderElement, t: number): {
-  enterAnim?: ElementAnimation;
-  enterP: number;
-  exitAnim?: ElementAnimation;
-  exitP: number;
-} {
-  const localT = t - el.startTime;
-  const remaining = el.endTime - t;
-
-  const enterAnim = el.animations.find((a) => !a.reversed && a.time !== "end");
-  const exitAnim = el.animations.find((a) => a.reversed || a.time === "end");
-
-  let enterP = 1;
-  if (enterAnim) {
-    const startOffset = typeof enterAnim.time === "number" ? enterAnim.time : 0;
-    const raw = (localT - startOffset) / Math.max(0.05, enterAnim.duration);
-    enterP = applyEasing(raw, enterAnim.easing);
-  }
-
-  let exitP = 1;
-  if (exitAnim && remaining < exitAnim.duration) {
-    const raw = remaining / Math.max(0.05, exitAnim.duration);
-    exitP = applyEasing(raw, exitAnim.easing);
-  }
-
-  return { enterAnim, enterP, exitAnim, exitP };
-}
-
 function getStaggeredUnitProgress(
   globalP: number,
   unitIdx: number,
@@ -878,6 +1070,142 @@ function getStaggeredUnitProgress(
   return Math.max(0, Math.min(1, local));
 }
 
+function computeAnimWindowState(
+  animations: ElementAnimation[],
+  startTime: number,
+  endTime: number,
+  t: number
+): {
+  enterAnim?: ElementAnimation;
+  enterP: number;
+  exitAnim?: ElementAnimation;
+  exitP: number;
+} {
+  const localT = t - startTime;
+  const remaining = endTime - t;
+
+  const enterAnim = animations.find((a) => !a.reversed && a.time !== "end");
+  const exitAnim = animations.find((a) => a.reversed || a.time === "end");
+
+  let enterP = 1;
+  if (enterAnim) {
+    const startOffset = typeof enterAnim.time === "number" ? enterAnim.time : 0;
+    const raw = (localT - startOffset) / Math.max(0.05, enterAnim.duration);
+    enterP = applyEasing(raw, enterAnim.easing);
+  }
+
+  let exitP = 1;
+  if (exitAnim) {
+    const exitDur = Math.max(0.05, exitAnim.duration);
+    const exitStartLocal =
+      typeof exitAnim.time === "number" ? exitAnim.time : endTime - startTime - exitDur;
+    const exitRemaining = exitStartLocal + exitDur - localT;
+    if (localT >= exitStartLocal) {
+      const raw = Math.max(0, exitRemaining) / exitDur;
+      exitP = applyEasing(raw, exitAnim.easing);
+    } else if (remaining < exitDur && exitAnim.time === "end") {
+      const raw = remaining / exitDur;
+      exitP = applyEasing(raw, exitAnim.easing);
+    }
+  }
+
+  return { enterAnim, enterP, exitAnim, exitP };
+}
+
+function drawShapeElement(
+  ctx: CanvasRenderingContext2D,
+  el: RenderElement,
+  boxLeft: number,
+  boxTop: number,
+  boxWidth: number,
+  boxHeight: number,
+  alpha: number,
+  animScale = 1
+) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const strokeCol = el.strokeColor || el.colorOverlay;
+  const fillCol =
+    el.fillColor && el.fillColor !== "transparent" ? el.fillColor : undefined;
+  const strokeW = Math.max(1.5, el.strokeWidth || 2.5);
+
+  const cx = boxLeft + boxWidth / 2;
+  const cy = boxTop + boxHeight / 2;
+  if (animScale !== 1) {
+    ctx.translate(cx, cy);
+    ctx.scale(animScale, animScale);
+    ctx.translate(-cx, -cy);
+  }
+
+  const rawPath = (el.shapePath || "").trim();
+  // Detect simple 2-point line segment path e.g. "M 291.5 505.6 L 291.5 586.5"
+  const lineMatch = /^M\s*(-?[\d.]+)\s+(-?[\d.]+)\s+L\s*(-?[\d.]+)\s+(-?[\d.]+)\s*$/i.exec(
+    rawPath
+  );
+  if (lineMatch) {
+    const x1 = parseFloat(lineMatch[1]);
+    const y1 = parseFloat(lineMatch[2]);
+    const x2 = parseFloat(lineMatch[3]);
+    const y2 = parseFloat(lineMatch[4]);
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const startX = el.parentLeft + el.baseX;
+    const startY = el.parentTop + el.baseY;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(startX + dx, startY + dy);
+    ctx.strokeStyle = strokeCol || fillCol || "#d4af37";
+    ctx.lineWidth = strokeW;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Horizontal or vertical thin divider shape (e.g. width: 43.3%, height: 0%)
+  if (boxHeight <= 2 && boxWidth > 4) {
+    ctx.beginPath();
+    ctx.moveTo(boxLeft, boxTop);
+    ctx.lineTo(boxLeft + boxWidth, boxTop);
+    ctx.strokeStyle = strokeCol || fillCol || "#d4af37";
+    ctx.lineWidth = strokeW;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (boxWidth <= 2 && boxHeight > 4) {
+    ctx.beginPath();
+    ctx.moveTo(boxLeft, boxTop);
+    ctx.lineTo(boxLeft, boxTop + boxHeight);
+    ctx.strokeStyle = strokeCol || fillCol || "#d4af37";
+    ctx.lineWidth = strokeW;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Standard rectangle / rounded box shape
+  const r = el.borderRadius || 0;
+  ctx.beginPath();
+  if (r > 0) {
+    ctx.roundRect(boxLeft, boxTop, boxWidth, boxHeight, r);
+  } else {
+    ctx.rect(boxLeft, boxTop, boxWidth, boxHeight);
+  }
+  if (fillCol) {
+    ctx.fillStyle = fillCol;
+    ctx.fill();
+  }
+  if (strokeCol) {
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = strokeW;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function renderScriptFrameToCanvas(
   ctx: CanvasRenderingContext2D,
   script: ParsedRenderScript,
@@ -894,18 +1222,55 @@ export function renderScriptFrameToCanvas(
   const activeTextSample = active.find((e) => e.type === "text" && e.fillColor);
   const fallbackOrnamentColor = activeTextSample?.fillColor || "#9a7b2c";
 
-  // Detect whether this script uses traditional Hindu/Ganesh blessing motifs
-  const scriptHasAuspiciousCue = script.elements.some((e) => {
-    if (e.type !== "text") return false;
-    const hay = `${e.name} ${e.text}`;
-    return /[\u0900-\u097F]|ganesh|shlok|blessing|shubh|vivah|namah|mantra|wedding/i.test(
-      hay
+  // Detect strictly whether this script uses explicit Hindu/Ganesh motifs
+  // (never trigger Ganesh medallion on Muslim, Christian, Sikh, Jain, Birthday, or generic weddings)
+  const allScriptText = script.elements
+    .filter((e) => e.type === "text")
+    .map((e) => `${e.name} ${e.text}`)
+    .join(" ");
+  const hasNonHinduCue =
+    /\b(nikah|bismillah|allah|quran|mashallah|inshallah|walima|eid|mubarak|christian|church|jesus|christ|holy matrimony|anand karaj|waheguru|ik onkar|gurudwara|sikh|jain|parna|navkar|namokar|mahavir|jinendra|tapasya|tapasvi|derasar|varsitap|paryushan|tirthankar|birthday|baby shower|gender reveal|pool party|cocktail|retirement)\b|(જિનેન્દ્ર|પારણા|તપસ્યા|વર્ષીતપ|દેરાસર|જૈન|जिनेंद्र|पारणा|तपस्या|जैन)/i.test(
+      allScriptText
     );
-  });
+  const scriptHasGaneshCue =
+    !hasNonHinduCue &&
+    /(श्री\s*गणेश|गणेशाय|ganesh|ganpati|bappa|shlok|namah|mantra|ॐ)/i.test(
+      allScriptText
+    );
 
   for (const el of active) {
-    const { enterAnim, enterP, exitAnim, exitP } = computeAnimationState(el, t);
-    const combinedAlpha = el.opacity * Math.min(enterP, exitP);
+    const { enterAnim, enterP, exitAnim, exitP } = computeAnimWindowState(
+      el.animations,
+      el.startTime,
+      el.endTime,
+      t
+    );
+    const localT = t - el.startTime;
+    const baseOpacity = sampleKeyframes(el.opacityKeyframes, localT, el.opacity);
+
+    // Evaluate ancestor composition transforms & composition-level animations
+    let ancestorAlpha = 1;
+    let skipElement = false;
+    if (el.ancestorTransforms && el.ancestorTransforms.length > 0) {
+      for (const tr of el.ancestorTransforms) {
+        const compLocalT = t - tr.startTime;
+        const compOp = sampleKeyframes(tr.opacityKeyframes, compLocalT, tr.opacity);
+        const compAnimState = computeAnimWindowState(
+          tr.animations,
+          tr.startTime,
+          tr.endTime,
+          t
+        );
+        ancestorAlpha *= compOp * Math.min(compAnimState.enterP, compAnimState.exitP);
+        if (ancestorAlpha <= 0.005) {
+          skipElement = true;
+          break;
+        }
+      }
+    }
+    if (skipElement) continue;
+
+    const combinedAlpha = baseOpacity * ancestorAlpha * Math.min(enterP, exitP);
     if (combinedAlpha <= 0.005) continue;
 
     ctx.save();
@@ -916,13 +1281,49 @@ export function renderScriptFrameToCanvas(
         const ty = sampleKeyframes(tr.yKeyframes, compLocalT, tr.baseY);
         const sx = sampleKeyframes(tr.scaleXKeyframes, compLocalT, tr.baseScaleX);
         const sy = sampleKeyframes(tr.scaleYKeyframes, compLocalT, tr.baseScaleY);
+        const rotDeg = sampleKeyframes(
+          tr.rotationKeyframes,
+          compLocalT,
+          tr.baseRotation
+        );
         ctx.translate(tx, ty);
+        if (rotDeg !== 0) {
+          ctx.rotate((rotDeg * Math.PI) / 180);
+        }
         ctx.scale(sx, sy);
         ctx.translate(-tr.xAnchor * tr.width, -tr.yAnchor * tr.height);
       }
     }
 
     const { boxLeft, boxTop, boxWidth, boxHeight } = resolveElementBoxAtTime(el, t);
+    const elRotDeg = sampleKeyframes(el.rotationKeyframes, localT, el.baseRotation);
+    if (elRotDeg !== 0) {
+      const pivotX = boxLeft + el.xAnchor * boxWidth;
+      const pivotY = boxTop + el.yAnchor * boxHeight;
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate((elRotDeg * Math.PI) / 180);
+      ctx.translate(-pivotX, -pivotY);
+    }
+
+    if (el.type === "shape") {
+      const activeAnim =
+        enterP < 0.999 ? enterAnim : exitP < 0.999 ? exitAnim : undefined;
+      const animP = enterP < 0.999 ? enterP : exitP;
+      const animScale =
+        activeAnim?.type === "scale" ? 0.1 + 0.9 * animP : 1;
+      drawShapeElement(
+        ctx,
+        el,
+        boxLeft,
+        boxTop,
+        boxWidth,
+        boxHeight,
+        combinedAlpha,
+        animScale
+      );
+      ctx.restore();
+      continue;
+    }
 
     if (el.type === "image") {
       const customSrc = el.dynamic ? values[el.fieldId] : el.source;
@@ -970,12 +1371,18 @@ export function renderScriptFrameToCanvas(
         }
       } else if (!el.dynamic) {
         const aspect = boxWidth / Math.max(1, boxHeight);
+        const cxNorm = (boxLeft + boxWidth / 2) / Math.max(1, script.width);
+        const isCentered = cxNorm >= 0.38 && cxNorm <= 0.62;
         const isMedallionBox =
-          scriptHasAuspiciousCue &&
+          scriptHasGaneshCue &&
+          isCentered &&
+          !el.colorOverlay &&
           boxWidth >= 140 &&
           boxHeight >= 140 &&
-          aspect >= 0.55 &&
-          aspect <= 1.85;
+          boxWidth <= 480 &&
+          boxHeight <= 480 &&
+          aspect >= 0.65 &&
+          aspect <= 1.5;
 
         if (isMedallionBox) {
           const medallionUrl = r2ImageUrl("/ornaments/ganesh-medallion.png");
@@ -995,7 +1402,10 @@ export function renderScriptFrameToCanvas(
             ctx.drawImage(medImg, dx, dy, size, size);
             ctx.restore();
           }
-        } else {
+        } else if (
+          isCentered &&
+          (aspect >= 1.7 || (Boolean(el.colorOverlay) && Math.max(boxWidth, boxHeight) <= 280))
+        ) {
           const ornamentColor = el.colorOverlay || fallbackOrnamentColor;
           drawOrnamentalDivider(
             ctx,
@@ -1025,7 +1435,7 @@ export function renderScriptFrameToCanvas(
       }
 
       const ov = styleOverrides[el.fieldId] || {};
-      const fontFamily = ov.fontFamily || el.fontFamily || "Cinzel";
+      const fontFamily = resolveFontFamily(ov.fontFamily || el.fontFamily || "Cinzel");
       const fontWeight = ov.bold ? 700 : el.fontWeight;
       const fontItalic = ov.italic ?? el.fontItalic;
       const sizeScale = ov.fontSizeScale || 1;
@@ -1141,7 +1551,7 @@ export function renderScriptFrameToCanvas(
             );
             if (up > 0.01) {
               ctx.save();
-              ctx.globalAlpha = el.opacity * up;
+              ctx.globalAlpha = baseOpacity * ancestorAlpha * up;
               const dy = isFly ? (1 - up) * 26 : (1 - up) * 8;
               const sc = isScale ? 0.84 + 0.16 * up : 1;
               if (sc !== 1) {
@@ -1181,7 +1591,7 @@ export function renderScriptFrameToCanvas(
             );
             if (up > 0.01) {
               ctx.save();
-              ctx.globalAlpha = el.opacity * up;
+              ctx.globalAlpha = baseOpacity * ancestorAlpha * up;
               const dy = isFly ? (1 - up) * 22 : (1 - up) * 6;
               if (el.strokeColor && el.strokeWidth > 0) {
                 ctx.strokeStyle = el.strokeColor;
@@ -1201,7 +1611,7 @@ export function renderScriptFrameToCanvas(
           if (lp <= 0.01) continue;
 
           ctx.save();
-          ctx.globalAlpha = el.opacity * lp;
+          ctx.globalAlpha = baseOpacity * ancestorAlpha * lp;
           const dy = isFly ? (1 - lp) * 24 : 0;
           const sc = isScale ? 0.85 + 0.15 * lp : 1;
 
