@@ -8,7 +8,7 @@ import { getHomepageRowTemplates } from "@/lib/catalog";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#f5f5f5]">
+    <div className="min-h-screen bg-[var(--background)]">
       {/* 1. Hero Section */}
       <HeroSection />
 

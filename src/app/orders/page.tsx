@@ -56,11 +56,7 @@ export default function OrdersPage() {
   };
 
   const handleDownloadOrderVideo = async (order: OrderItem) => {
-    const cachedUrl =
-      renderedUrls[order._id] ||
-      (order.s3VideoUrl && order.s3VideoUrl.startsWith("/api/exports/")
-        ? order.s3VideoUrl
-        : "");
+    const cachedUrl = renderedUrls[order._id] || "";
     if (cachedUrl) {
       triggerDownload(cachedUrl, `${order.templateSlug || "invitation"}-hd.mp4`);
       return;
@@ -73,9 +69,8 @@ export default function OrdersPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          templateId: order.templateId,
-          values: order.customization || {},
-          styleOverrides: order.styleOverrides || {},
+          orderId: order.orderSlug || order._id,
+          orderToken: order.orderToken,
           quality: "hd",
         }),
       });

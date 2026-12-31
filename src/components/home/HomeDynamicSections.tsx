@@ -456,10 +456,16 @@ export default function HomeDynamicSections() {
             </h2>
           </div>
 
-          <div className="mt-8 sm:mt-10 md:mt-12 lg:mt-16 grid gap-6 sm:gap-8 md:gap-12 md:grid-cols-3">
+          <div className="mt-8 sm:mt-10 md:mt-12 grid gap-5 sm:gap-6 md:gap-8 md:grid-cols-3">
             {THREE_STEPS.map((step) => (
-              <div key={step.id} className="text-center">
-                <div className="relative mx-auto mb-4 sm:mb-5 md:mb-6 h-32 w-32 sm:h-40 sm:w-40 md:h-48 md:w-48">
+              <div
+                key={step.id}
+                className="relative rounded-2xl bg-[var(--card)]/90 backdrop-blur-xs border border-[var(--border)]/80 p-6 sm:p-7 text-center shadow-[0_6px_24px_-8px_rgba(24,24,27,0.08)] hover:-translate-y-1 hover:shadow-[0_14px_32px_-10px_rgba(24,24,27,0.12)] transition-all duration-300"
+              >
+                <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase text-white brand-gradient-bg shadow-xs mb-4">
+                  Step 0{step.id}
+                </span>
+                <div className="relative mx-auto mb-4 sm:mb-5 h-32 w-32 sm:h-36 sm:w-36 md:h-40 md:w-40">
                   <img
                     src={step.image}
                     alt={step.title}
@@ -469,7 +475,7 @@ export default function HomeDynamicSections() {
                   />
                 </div>
                 <h3
-                  className="text-lg sm:text-xl md:text-2xl font-bold mb-2 sm:mb-3 px-2"
+                  className="text-lg sm:text-xl font-bold mb-2 px-2"
                   style={{
                     fontFamily: "var(--font-header)",
                     color: "var(--foreground)",
@@ -478,7 +484,7 @@ export default function HomeDynamicSections() {
                   {step.title}
                 </h3>
                 <p
-                  className="text-xs sm:text-sm md:text-base px-2"
+                  className="text-xs sm:text-sm md:text-[15px] leading-relaxed px-1"
                   style={{
                     color: "var(--muted-foreground)",
                     fontFamily: "var(--font-body)",
@@ -658,7 +664,9 @@ export default function HomeDynamicSections() {
               return (
                 <div
                   key={idx}
-                  className="rounded-xl border transition-all duration-200 overflow-hidden bg-[var(--card)]"
+                  className={`rounded-2xl border transition-all duration-200 overflow-hidden bg-[var(--card)] ${
+                    isOpen ? "shadow-md" : "shadow-xs hover:border-[var(--brand-start)]/60"
+                  }`}
                   style={{
                     borderColor: isOpen
                       ? "var(--brand-end)"

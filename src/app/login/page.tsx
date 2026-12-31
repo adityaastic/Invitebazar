@@ -17,10 +17,20 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 
+function sanitizeRedirectPath(raw: string | null): string {
+  if (!raw) return "/";
+  const trimmed = raw.trim();
+  // Allow only relative same-origin paths (blocks https://evil.com, //evil.com, /\evil.com)
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return "/";
+  }
+  return trimmed;
+}
+
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/";
+  const redirectUrl = sanitizeRedirectPath(searchParams.get("redirect"));
   const { loginWithEmail, user, showToast } = useAppStore();
 
   const [mode, setMode] = useState<"login" | "signup">("login");

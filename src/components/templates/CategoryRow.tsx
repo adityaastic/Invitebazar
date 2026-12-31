@@ -67,17 +67,17 @@ export default function CategoryRow({
       aria-labelledby={rowId}
       style={{ paddingBlock: 0 }}
     >
-      <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4 md:px-6 lg:px-8 mb-2.5 flex items-end justify-between gap-4 sm:mb-3">
+      <div className="mx-auto w-full max-w-[1400px] px-3 sm:px-4 md:px-6 lg:px-8 mb-3 flex items-center justify-between gap-4 sm:mb-4">
         <h2
           id={rowId}
-          className="text-2xl font-bold text-foreground"
+          className="text-xl sm:text-2xl font-bold tracking-tight text-foreground"
           style={{ fontFamily: "var(--font-header)" }}
         >
           {title.startsWith(categoryName) ? (
             <>
               {categoryName}
               {title.slice(categoryName.length) && (
-                <span style={{ color: "var(--brand-end)" }}>
+                <span className="brand-gradient-text">
                   {title.slice(categoryName.length)}
                 </span>
               )}
@@ -89,11 +89,11 @@ export default function CategoryRow({
         <Link
           href={viewAllHref}
           aria-label={`View all ${title}`}
-          className="flex flex-shrink-0 items-center gap-1 text-sm font-semibold text-[var(--brand-end)] hover:underline"
+          className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-[var(--brand-end)] shadow-xs transition-all hover:border-[var(--brand-end)]/50 hover:bg-rose-50/40"
         >
           View All
           <svg
-            className="h-4 w-4"
+            className="h-3.5 w-3.5"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -134,7 +134,7 @@ export default function CategoryRow({
               type="button"
               onClick={() => scrollByDir(-1)}
               aria-label={`Scroll ${title} left`}
-              className="absolute left-2 top-[34%] z-10 hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md transition hover:scale-105 md:flex cursor-pointer"
+              className="absolute left-1.5 top-[34%] z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white/95 backdrop-blur-sm text-foreground shadow-lg transition-all hover:scale-105 hover:border-[var(--brand-end)]/50 hover:text-[var(--brand-end)] md:flex cursor-pointer"
             >
               <svg
                 className="h-4 w-4"
@@ -153,7 +153,7 @@ export default function CategoryRow({
               type="button"
               onClick={() => scrollByDir(1)}
               aria-label={`Scroll ${title} right`}
-              className="absolute right-2 top-[34%] z-10 hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md transition hover:scale-105 md:flex cursor-pointer"
+              className="absolute right-1.5 top-[34%] z-10 hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-white/95 backdrop-blur-sm text-foreground shadow-lg transition-all hover:scale-105 hover:border-[var(--brand-end)]/50 hover:text-[var(--brand-end)] md:flex cursor-pointer"
             >
               <svg
                 className="h-4 w-4"

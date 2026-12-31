@@ -1,10 +1,12 @@
 import argparse
 import base64
 import io
+import ipaddress
 import json
 import math
 import os
 import re
+import socket
 import subprocess
 import sys
 import urllib.parse
@@ -14,6 +16,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+# Guard against decompression-bomb images and keep OpenCV thread pool server-friendly
+Image.MAX_IMAGE_PIXELS = 40_000_000
+cv2.setNumThreads(min(2, max(1, os.cpu_count() or 1)))
 
 WINDOWS_FONTS = Path(r"C:\Windows\Fonts")
 TEMPLATE_MAKER_FONTS = Path(r"D:\template-maker\public\fonts")
@@ -219,12 +225,17 @@ class FontResolver:
         return f"{clean}-{weight}{'-italic' if italic else ''}.ttf"
 
     def _download_google_font(self, family: str, weight: int, italic: bool) -> Path | None:
-        dest = self.cache_dir / self._safe_name(family, weight, italic)
+        clean_family = family.strip()
+        if not re.match(r"^[a-zA-Z0-9 _-]{1,64}$", clean_family):
+            return None
+        dest = (self.cache_dir / self._safe_name(clean_family, weight, italic)).resolve()
+        if not dest.is_relative_to(self.cache_dir.resolve()):
+            return None
         if dest.exists() and dest.stat().st_size > 1024:
             return dest
 
         # Try exact weight + italic via CSS2 (curl UA returns direct .ttf URLs)
-        fam_q = urllib.parse.quote(family.strip()).replace("%20", "+")
+        fam_q = urllib.parse.quote(clean_family).replace("%20", "+")
         ital_flag = "1" if italic else "0"
         urls_to_try = [
             f"https://fonts.googleapis.com/css2?family={fam_q}:ital,wght@{ital_flag},{weight}",
@@ -232,19 +243,20 @@ class FontResolver:
             f"https://fonts.googleapis.com/css2?family={fam_q}",
         ]
         headers = {"User-Agent": "curl/7.68.0"}
+        max_font_bytes = 5 * 1024 * 1024
         for css_url in urls_to_try:
             try:
                 req = urllib.request.Request(css_url, headers=headers)
                 with urllib.request.urlopen(req, timeout=8) as r:
-                    css = r.read().decode("utf-8", errors="ignore")
-                m = re.search(r"url\((https://fonts\.gstatic\.com/[^)]+\.ttf)\)", css)
+                    css = r.read(131_072).decode("utf-8", errors="ignore")
+                m = re.search(r"url\((https://fonts\.gstatic\.com/[^)\s\"']+\.ttf)\)", css)
                 if m:
                     ttf_url = m.group(1)
                     req2 = urllib.request.Request(ttf_url, headers=headers)
                     with urllib.request.urlopen(req2, timeout=12) as r2:
-                        data = r2.read()
-                    if len(data) > 1024:
-                        tmp = dest.with_suffix(".tmp")
+                        data = r2.read(max_font_bytes + 1)
+                    if 1024 < len(data) <= max_font_bytes:
+                        tmp = dest.with_name(f"{dest.name}.{os.getpid()}.tmp")
                         tmp.write_bytes(data)
                         tmp.replace(dest)
                         return dest
@@ -602,21 +614,101 @@ def wrap_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFon
     return out or [""]
 
 
-def load_image_from_src(src: str) -> Image.Image | None:
-    if not src:
+MAX_REMOTE_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def _get_allowed_image_hosts() -> set[str]:
+    hosts = {
+        "d3u6p79xhaw6jk.cloudfront.net",
+        "images.unsplash.com",
+        "pub-f17751d8864f4e24b38afbcde69211b7.r2.dev",
+        "invitebazar.in",
+        "www.invitebazar.in",
+        "invitemaker.in",
+        "www.invitemaker.in",
+    }
+    r2_url = os.environ.get("NEXT_PUBLIC_R2_PUBLIC_URL", "").strip()
+    if r2_url:
+        try:
+            h = urllib.parse.urlparse(r2_url).hostname
+            if h:
+                hosts.add(h.lower())
+        except Exception:
+            pass
+    return hosts
+
+
+def _is_safe_remote_image_url(url: str) -> bool:
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except Exception:
+        return False
+    if parsed.scheme != "https":
+        return False
+    if parsed.username or parsed.password:
+        return False
+    if parsed.port not in (None, 443):
+        return False
+    host = (parsed.hostname or "").lower().strip(".")
+    if not host:
+        return False
+    allowed = _get_allowed_image_hosts()
+    if host not in allowed:
+        return False
+    # Resolve DNS and ensure every address is globally routable (blocks localhost/metadata/RFC1918)
+    try:
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        ip_str = info[4][0]
+        try:
+            ip_obj = ipaddress.ip_address(ip_str)
+            if not ip_obj.is_global:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _is_safe_remote_image_url(newurl):
+            raise urllib.error.URLError("Blocked unsafe redirect target")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def load_image_from_src(src: str, allow_local: bool = False) -> Image.Image | None:
+    if not src or not isinstance(src, str):
         return None
     try:
-        if src.startswith("data:image"):
+        if src.startswith("data:image/"):
             header, b64 = src.split(",", 1)
-            raw = base64.b64decode(b64)
+            # Only allow raster image data URLs (no SVG) and cap size to 10 MB
+            if not re.match(r"^data:image/(jpeg|jpg|png|webp|gif|avif);base64$", header.strip(), re.I):
+                return None
+            if len(b64) > int(MAX_REMOTE_IMAGE_BYTES * 1.4):
+                return None
+            raw = base64.b64decode(b64, validate=True)
+            if len(raw) > MAX_REMOTE_IMAGE_BYTES:
+                return None
             return Image.open(io.BytesIO(raw)).convert("RGBA")
-        if src.startswith("http://") or src.startswith("https://"):
-            req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=15) as r:
-                return Image.open(io.BytesIO(r.read())).convert("RGBA")
-        p = Path(src)
-        if p.exists():
-            return Image.open(p).convert("RGBA")
+        if src.startswith("https://"):
+            if not _is_safe_remote_image_url(src):
+                return None
+            opener = urllib.request.build_opener(_SafeRedirectHandler())
+            req = urllib.request.Request(src, headers={"User-Agent": "InviteBazar-Renderer/1.0"})
+            with opener.open(req, timeout=15) as r:
+                data = r.read(MAX_REMOTE_IMAGE_BYTES + 1)
+                if len(data) > MAX_REMOTE_IMAGE_BYTES:
+                    return None
+                return Image.open(io.BytesIO(data)).convert("RGBA")
+        if allow_local:
+            p = Path(src).resolve()
+            if p.exists() and p.is_file():
+                return Image.open(p).convert("RGBA")
     except Exception:
         return None
     return None
@@ -700,7 +792,7 @@ def build_element_sprite(
     if el["type"] == "image":
         src = values.get(el["fieldId"], el["source"]) if el["dynamic"] else el["source"]
         is_loadable = isinstance(src, str) and (
-            src.startswith("data:image") or src.startswith("http://") or src.startswith("https://")
+            src.startswith("data:image/") or src.startswith("https://")
         )
         if is_loadable:
             pil_img = load_image_from_src(src)
@@ -966,6 +1058,26 @@ def compute_anim(el: dict, t: float) -> tuple[float, float, str]:
     return compute_anim_window(el["animations"], el["startTime"], el["endTime"], t)
 
 
+def _prepare_sprite_buffers(sp: dict) -> dict:
+    """Pre-separates contiguous BGR (float32) & normalized alpha [0..1] (float32) ONCE
+    per sprite instead of flipping channels and dividing by 255 on every video frame."""
+    rgba = sp["rgba"]
+    el = sp["el"]
+    sp["bgr"] = np.ascontiguousarray(rgba[:, :, 2::-1], dtype=np.float32)
+    sp["alpha"] = np.ascontiguousarray(rgba[:, :, 3:4] * (1.0 / 255.0), dtype=np.float32)
+    sp["has_dyn_tr"] = bool(
+        (el.get("ancestorTransforms") or [])
+        or el.get("xKeyframes")
+        or el.get("yKeyframes")
+        or el.get("scaleXKeyframes")
+        or el.get("scaleYKeyframes")
+    )
+    # Static sprites never need original RGBA again — free it immediately to cut RAM ~50%
+    if not sp["has_dyn_tr"]:
+        sp.pop("rgba", None)
+    return sp
+
+
 def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: float = 1.0, scale_y: float = 1.0):
     el = sprite["el"]
     enter_p, exit_p, active_type = compute_anim(el, t)
@@ -973,70 +1085,73 @@ def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: flo
 
     ancestors = el.get("ancestorTransforms") or []
     anc_alpha = 1.0
-    for tr in ancestors:
-        anc_alpha *= float(tr.get("opacity", 1.0))
-        if tr.get("animations"):
-            a_ep, a_xp, _ = compute_anim_window(tr["animations"], tr["startTime"], tr.get("endTime", el["endTime"]), t)
-            anc_alpha *= min(a_ep, a_xp)
-            if anc_alpha <= 0.005:
-                return
+    if ancestors:
+        for tr in ancestors:
+            anc_alpha *= float(tr.get("opacity", 1.0))
+            if tr.get("animations"):
+                a_ep, a_xp, _ = compute_anim_window(tr["animations"], tr["startTime"], tr.get("endTime", el["endTime"]), t)
+                anc_alpha *= min(a_ep, a_xp)
+                if anc_alpha <= 0.005:
+                    return
 
     alpha_scale = el["opacity"] * anc_alpha * p
     if alpha_scale <= 0.005:
         return
 
-    rgba = sprite["rgba"]
     pad = int(sprite.get("pad", 0))
-    local_t = t - el["startTime"]
-
-    # Dynamic keyframed scale & position + ancestor composition transforms
-    kf_sx = sample_keyframes(el.get("scaleXKeyframes") or [], local_t, 1.0, eased=True)
-    kf_sy = sample_keyframes(el.get("scaleYKeyframes") or [], local_t, 1.0, eased=True)
-
-    cur_x = sample_keyframes(el.get("xKeyframes") or [], local_t, el["baseX"], eased=True)
-    cur_y = sample_keyframes(el.get("yKeyframes") or [], local_t, el["baseY"], eased=True)
-    cur_bw = el["baseWidth"] * kf_sx
-    cur_bh = el["baseHeight"] * kf_sy
-    bleft = el["parentLeft"] + cur_x - el["xAnchor"] * cur_bw
-    btop = el["parentTop"] + cur_y - el["yAnchor"] * cur_bh
-
-    total_sx = kf_sx
-    total_sy = kf_sy
-    ancestors = el.get("ancestorTransforms") or []
-    for tr in reversed(ancestors):
-        ct = t - tr["startTime"]
-        tx = sample_keyframes(tr["xKeyframes"], ct, tr["baseX"], eased=True)
-        ty = sample_keyframes(tr["yKeyframes"], ct, tr["baseY"], eased=True)
-        csx = sample_keyframes(tr["scaleXKeyframes"], ct, tr["baseScaleX"], eased=True)
-        csy = sample_keyframes(tr["scaleYKeyframes"], ct, tr["baseScaleY"], eased=True)
-        bleft = tx + (bleft - tr["xAnchor"] * tr["width"]) * csx
-        btop = ty + (btop - tr["yAnchor"] * tr["height"]) * csy
-        total_sx *= csx
-        total_sy *= csy
-
-    if abs(total_sx - 1.0) > 0.005 or abs(total_sy - 1.0) > 0.005:
-        nh = max(2, int(round(rgba.shape[0] * total_sy)))
-        nw = max(2, int(round(rgba.shape[1] * total_sx)))
-        rgba = cv2.resize(rgba, (nw, nh), interpolation=cv2.INTER_AREA)
-        pad_x = int(round(pad * total_sx))
-        pad_y = int(round(pad * total_sy))
-    else:
-        pad_x = pad
-        pad_y = pad
-
-    sh, sw = rgba.shape[:2]
     fh, fw = frame.shape[:2]
-
     dy = 0
     if active_type in ("text-fly", "text-slide", "slide") and p < 0.999:
         dy = int(round((1.0 - p) * 26.0 * (fh / 1920.0)))
 
-    if ancestors or el.get("xKeyframes") or el.get("yKeyframes") or el.get("scaleXKeyframes") or el.get("scaleYKeyframes"):
+    if sprite.get("has_dyn_tr"):
+        local_t = t - el["startTime"]
+        kf_sx = sample_keyframes(el.get("scaleXKeyframes") or [], local_t, 1.0, eased=True)
+        kf_sy = sample_keyframes(el.get("scaleYKeyframes") or [], local_t, 1.0, eased=True)
+        cur_x = sample_keyframes(el.get("xKeyframes") or [], local_t, el["baseX"], eased=True)
+        cur_y = sample_keyframes(el.get("yKeyframes") or [], local_t, el["baseY"], eased=True)
+        cur_bw = el["baseWidth"] * kf_sx
+        cur_bh = el["baseHeight"] * kf_sy
+        bleft = el["parentLeft"] + cur_x - el["xAnchor"] * cur_bw
+        btop = el["parentTop"] + cur_y - el["yAnchor"] * cur_bh
+
+        total_sx = kf_sx
+        total_sy = kf_sy
+        for tr in reversed(ancestors):
+            ct = t - tr["startTime"]
+            tx = sample_keyframes(tr["xKeyframes"], ct, tr["baseX"], eased=True)
+            ty = sample_keyframes(tr["yKeyframes"], ct, tr["baseY"], eased=True)
+            csx = sample_keyframes(tr["scaleXKeyframes"], ct, tr["baseScaleX"], eased=True)
+            csy = sample_keyframes(tr["scaleYKeyframes"], ct, tr["baseScaleY"], eased=True)
+            bleft = tx + (bleft - tr["xAnchor"] * tr["width"]) * csx
+            btop = ty + (btop - tr["yAnchor"] * tr["height"]) * csy
+            total_sx *= csx
+            total_sy *= csy
+
+        if abs(total_sx - 1.0) > 0.005 or abs(total_sy - 1.0) > 0.005:
+            rgba_src = sprite["rgba"]
+            nh = max(2, int(round(rgba_src.shape[0] * total_sy)))
+            nw = max(2, int(round(rgba_src.shape[1] * total_sx)))
+            resized = cv2.resize(rgba_src, (nw, nh), interpolation=cv2.INTER_AREA)
+            bgr_full = resized[:, :, 2::-1]
+            alpha_full = resized[:, :, 3:4] * (1.0 / 255.0)
+            pad_x = int(round(pad * total_sx))
+            pad_y = int(round(pad * total_sy))
+        else:
+            bgr_full = sprite["bgr"]
+            alpha_full = sprite["alpha"]
+            pad_x = pad
+            pad_y = pad
+
         x0 = int(round(bleft * scale_x)) - pad_x
         y0 = int(round(btop * scale_y)) - pad_y + dy
     else:
+        bgr_full = sprite["bgr"]
+        alpha_full = sprite["alpha"]
         x0 = sprite["x"]
         y0 = sprite["y"] + dy
+
+    sh, sw = bgr_full.shape[:2]
     x1 = x0 + sw
     y1 = y0 + sh
 
@@ -1049,8 +1164,8 @@ def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: flo
     sx0, sy0 = ix0 - x0, iy0 - y0
     sx1, sy1 = sx0 + (ix1 - ix0), sy0 + (iy1 - iy0)
 
-    sub = rgba[sy0:sy1, sx0:sx1]
-    a = (sub[:, :, 3:4] / 255.0) * alpha_scale
+    sub_bgr = bgr_full[sy0:sy1, sx0:sx1]
+    sub_alpha = alpha_full[sy0:sy1, sx0:sx1]
 
     # Feathered left-to-right wipe reveal for text-reveal / staggered text-appear
     if active_type in ("text-reveal", "text-appear") and p < 0.999:
@@ -1058,11 +1173,19 @@ def composite_sprite_bgr(frame: np.ndarray, sprite: dict, t: float, scale_x: flo
         sweep_x = (sw + feather) * p
         xs = np.arange(sx0, sx1, dtype=np.float32)
         wmask = np.clip((sweep_x - xs) / feather, 0.0, 1.0)[None, :, None]
-        a = (sub[:, :, 3:4] / 255.0) * el["opacity"] * anc_alpha * wmask
+        a = sub_alpha * (el["opacity"] * anc_alpha) * wmask
+    elif abs(alpha_scale - 1.0) > 1e-4:
+        a = sub_alpha * alpha_scale
+    else:
+        a = sub_alpha
 
-    bgr = sub[:, :, 2::-1]
+    # Algebraic identity: roi*(1 - a) + bgr*a == roi + (bgr - roi)*a (half the ops & fewer temp arrays)
     roi = frame[iy0:iy1, ix0:ix1].astype(np.float32)
-    frame[iy0:iy1, ix0:ix1] = np.clip(roi * (1.0 - a) + bgr * a, 0, 255).astype(np.uint8)
+    diff = sub_bgr - roi
+    diff *= a
+    roi += diff
+    np.clip(roi, 0.0, 255.0, out=roi)
+    frame[iy0:iy1, ix0:ix1] = roi.astype(np.uint8)
 
 
 def render_invitation(
@@ -1141,9 +1264,10 @@ def render_invitation(
             script_width=script["width"],
         )
         if sp is not None:
-            sprites.append(sp)
+            sprites.append(_prepare_sprite_buffers(sp))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg_threads = str(min(4, max(2, os.cpu_count() or 2)))
     cmd = [
         "ffmpeg", "-v", "error", "-y",
         "-f", "rawvideo", "-pix_fmt", "bgr24",
@@ -1151,7 +1275,8 @@ def render_invitation(
         "-i", "-",
         "-i", str(video_path),
         "-map", "0:v:0", "-map", "1:a:0?",
-        "-c:v", "libx264", "-preset", "medium" if quality == "hd" else "fast",
+        "-c:v", "libx264", "-threads", ffmpeg_threads,
+        "-preset", "medium" if quality == "hd" else "fast",
         "-crf", "17" if quality == "hd" else "19",
         "-profile:v", "high", "-level", "4.2",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart",

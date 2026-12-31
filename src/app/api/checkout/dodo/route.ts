@@ -1,5 +1,8 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import {
+  createOrderAccessToken,
+} from "@/lib/auth";
 import { findTemplateBySlugOrId } from "@/lib/catalog";
 import { FESTIVAL_BUNDLES_DATA } from "@/lib/constants";
 import {
@@ -11,9 +14,16 @@ import {
   resolveDodoProductForPrice,
 } from "@/lib/dodo";
 import { connectToDatabase } from "@/lib/mongodb";
-import { TemplateModel } from "@/models";
+import { CouponModel, TemplateModel } from "@/models";
 import { createServerOrder, updateServerOrder } from "@/lib/order-store";
 import { r2ImageUrl } from "@/lib/media";
+import {
+  checkRateLimit,
+  getClientIp,
+  readJsonWithLimit,
+  sanitizeStringMap,
+  sanitizeStyleOverrides,
+} from "@/lib/rate-limit";
 
 interface CheckoutRequestBody {
   itemType?: "template" | "bundle";
@@ -37,25 +47,51 @@ interface CheckoutRequestBody {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json().catch(() => null)) as CheckoutRequestBody | null;
-    if (!body) {
+    const ip = getClientIp(request);
+    const rl = checkRateLimit({
+      key: `checkout:${ip}`,
+      limit: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many checkout attempts. Please wait a moment and try again." },
+        { status: 429 }
+      );
+    }
+
+    const parsedBody = await readJsonWithLimit<CheckoutRequestBody>(
+      request,
+      5 * 1024 * 1024
+    );
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { error: parsedBody.error },
+        { status: parsedBody.status }
+      );
+    }
+    const body = parsedBody.data;
+    if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "Invalid request payload." },
         { status: 400 }
       );
     }
 
-    const firstName = (body.customer?.firstName || "").trim();
-    const lastName = (body.customer?.lastName || "").trim();
-    const email = (body.customer?.email || "").trim().toLowerCase();
-    const phone = (body.customer?.phone || "").trim();
+    const firstName = String(body.customer?.firstName || "").trim().slice(0, 80);
+    const lastName = String(body.customer?.lastName || "").trim().slice(0, 80);
+    const email = String(body.customer?.email || "").trim().toLowerCase().slice(0, 254);
+    const phone = String(body.customer?.phone || "").trim().slice(0, 30);
 
-    if (!firstName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!firstName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       return NextResponse.json(
         { error: "Valid customer name and email are required." },
         { status: 400 }
       );
     }
+
+    const safeCustomization = sanitizeStringMap(body.customization);
+    const safeStyleOverrides = sanitizeStyleOverrides(body.styleOverrides);
 
     const itemType: "template" | "bundle" =
       body.itemType === "bundle" || Boolean(body.bundleSlug)
@@ -121,17 +157,73 @@ export async function POST(request: Request) {
       }
     }
 
+    if (!Number.isFinite(subtotalInr) || subtotalInr <= 0) {
+      return NextResponse.json(
+        { error: "Invalid item price configuration." },
+        { status: 400 }
+      );
+    }
+
     const coupon = await computeServerCouponDiscountDb(subtotalInr, body.couponCode);
     const orderId = `IB-${Date.now().toString(36).toUpperCase()}-${crypto
-      .randomBytes(3)
+      .randomBytes(8)
       .toString("hex")
       .toUpperCase()}`;
+    const orderToken = createOrderAccessToken(orderId);
 
     const exportFormat: "video" | "png" =
       body.exportFormat === "png" ? "png" : "video";
 
-    // Free coupon (e.g. FREE100 in test_mode): mark paid immediately on server without redirecting
+    // Free coupon (100% discount): require valid coupon, atomically claim usage & fail closed on DB errors
     if (coupon.finalAmountInr <= 0) {
+      if (!coupon.valid || !coupon.code) {
+        return NextResponse.json(
+          { error: "A valid 100% discount coupon is required for free checkout." },
+          { status: 400 }
+        );
+      }
+
+      try {
+        const conn = await connectToDatabase();
+        if (conn) {
+          const existingCoupon = await CouponModel.findOne({
+            code: coupon.code.toUpperCase(),
+          }).lean();
+          if (existingCoupon) {
+            const nowDate = new Date();
+            const claimFilter: Record<string, unknown> = {
+              code: coupon.code.toUpperCase(),
+              active: true,
+              $or: [
+                { expiresAt: { $exists: false } },
+                { expiresAt: null },
+                { expiresAt: { $gt: nowDate } },
+              ],
+            };
+            if (existingCoupon.maxUses) {
+              claimFilter.usedCount = { $lt: existingCoupon.maxUses };
+            }
+            const claimed = await CouponModel.findOneAndUpdate(
+              claimFilter,
+              { $inc: { usedCount: 1 } },
+              { new: true }
+            );
+            if (!claimed) {
+              return NextResponse.json(
+                { error: "This coupon is expired or has reached its usage limit." },
+                { status: 400 }
+              );
+            }
+          }
+        }
+      } catch (couponErr) {
+        console.error("[api/checkout/dodo] Free coupon claim failed:", couponErr);
+        return NextResponse.json(
+          { error: "Could not verify coupon availability. Please try again." },
+          { status: 503 }
+        );
+      }
+
       const freeOrder = await createServerOrder({
         orderId,
         itemType,
@@ -147,8 +239,8 @@ export async function POST(request: Request) {
         amountInr: 0,
         couponCode: coupon.code,
         customer: { firstName, lastName, email, phone },
-        customization: body.customization || {},
-        styleOverrides: body.styleOverrides,
+        customization: safeCustomization,
+        styleOverrides: safeStyleOverrides,
         status: "paid",
         paidAt: new Date().toISOString(),
       });
@@ -156,7 +248,8 @@ export async function POST(request: Request) {
       return NextResponse.json({
         freeOrder: true,
         orderId: freeOrder.orderId,
-        returnUrl: `/payment/response?order_id=${encodeURIComponent(freeOrder.orderId)}`,
+        orderToken,
+        returnUrl: `/payment/response?order_id=${encodeURIComponent(freeOrder.orderId)}&token=${encodeURIComponent(orderToken)}`,
       });
     }
 
@@ -192,14 +285,14 @@ export async function POST(request: Request) {
       amountInr: coupon.finalAmountInr,
       couponCode: coupon.code,
       customer: { firstName, lastName, email, phone },
-      customization: body.customization || {},
-      styleOverrides: body.styleOverrides,
+      customization: safeCustomization,
+      styleOverrides: safeStyleOverrides,
       status: "pending",
       dodoProductId: resolvedProduct.productId,
     });
 
     const baseUrl = getAppBaseUrl(request);
-    const returnUrl = `${baseUrl}/payment/response?order_id=${encodeURIComponent(orderId)}`;
+    const returnUrl = `${baseUrl}/payment/response?order_id=${encodeURIComponent(orderId)}&token=${encodeURIComponent(orderToken)}`;
     const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
 
     const productCartItem = resolvedProduct.usePayWhatYouWantAmount
@@ -233,7 +326,7 @@ export async function POST(request: Request) {
         ...(coupon.code ? { coupon_code: coupon.code } : {}),
       },
       feature_flags: {
-        allow_discount_code: true,
+        allow_discount_code: false,
         allow_phone_number_collection: true,
       },
       customization: {
@@ -258,12 +351,14 @@ export async function POST(request: Request) {
       checkoutUrl: session.checkout_url,
       sessionId: session.session_id,
       orderId,
+      orderToken,
       environment: getDodoEnvironment(),
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to start Dodo checkout.";
     console.error("[api/checkout/dodo] Error:", err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to start checkout session. Please try again." },
+      { status: 500 }
+    );
   }
 }

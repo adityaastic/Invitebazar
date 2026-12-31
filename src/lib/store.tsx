@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 
 export interface UserProfile {
   _id: string;
@@ -29,6 +29,7 @@ export interface DraftItem {
 export interface OrderItem {
   _id: string;
   orderSlug: string;
+  orderToken?: string;
   templateId: string;
   templateSlug: string;
   templateTitle: string;
@@ -194,6 +195,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
               });
             })
             .catch(() => {});
+        } else {
+          // Server session is missing/expired — clear any stale unverified client user state
+          setUser(null);
+          try {
+            localStorage.removeItem(STORAGE_KEYS.USER);
+          } catch {}
         }
       })
       .catch(() => {});
@@ -256,8 +263,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     setUser(null);
+    setDrafts([]);
+    setOrders([]);
     try {
       localStorage.removeItem(STORAGE_KEYS.USER);
+      localStorage.removeItem(STORAGE_KEYS.DRAFTS);
+      localStorage.removeItem(STORAGE_KEYS.ORDERS);
     } catch {}
     fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(
       () => {}
@@ -393,24 +404,39 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const contextValue = useMemo(
+    () => ({
+      user,
+      loggedIn: Boolean(user),
+      loginWithEmail,
+      updateProfile,
+      logout,
+      drafts,
+      saveDraft,
+      deleteDraft,
+      orders,
+      createOrder,
+      currentlyPlayingVideoId,
+      setCurrentlyPlayingVideoId,
+      showToast,
+    }),
+    [
+      user,
+      loginWithEmail,
+      updateProfile,
+      logout,
+      drafts,
+      saveDraft,
+      deleteDraft,
+      orders,
+      createOrder,
+      currentlyPlayingVideoId,
+      showToast,
+    ]
+  );
+
   return (
-    <AppStoreContext.Provider
-      value={{
-        user,
-        loggedIn: Boolean(user),
-        loginWithEmail,
-        updateProfile,
-        logout,
-        drafts,
-        saveDraft,
-        deleteDraft,
-        orders,
-        createOrder,
-        currentlyPlayingVideoId,
-        setCurrentlyPlayingVideoId,
-        showToast,
-      }}
-    >
+    <AppStoreContext.Provider value={contextValue}>
       {children}
       {/* Toastify-style Notification Container */}
       <section

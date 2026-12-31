@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Volume2, VolumeX, Play } from "lucide-react";
 import { TemplateItem } from "@/lib/constants";
-import { useAppStore } from "@/lib/store";
 import { r2ImageUrl } from "@/lib/media";
+import {
+  claimPreviewPlayback,
+  releasePreviewPlayback,
+} from "@/lib/preview-playback";
 
 function formatDuration(dur?: string): string {
   if (!dur) return "0:20";
@@ -21,10 +24,9 @@ interface TemplateCardProps {
   listName?: string;
 }
 
-export default function TemplateCard({ template }: TemplateCardProps) {
-  const { currentlyPlayingVideoId, setCurrentlyPlayingVideoId } = useAppStore();
-
+function TemplateCard({ template }: TemplateCardProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingVideo, setIsLoadingVideo] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -54,25 +56,15 @@ export default function TemplateCard({ template }: TemplateCardProps) {
     template.category?.[0]?.categoryName ||
     "";
 
-  useEffect(() => {
-    if (currentlyPlayingVideoId !== cardId && isPlaying) {
-      if (videoRef.current) {
-        videoRef.current.pause();
-        videoRef.current.currentTime = 0;
-      }
-      setIsPlaying(false);
-      setIsLoadingVideo(false);
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
     }
-  }, [currentlyPlayingVideoId, cardId, isPlaying]);
+  }, []);
 
-  const startPreview = () => {
-    if (!template.s3VideoUrl) return;
-    setCurrentlyPlayingVideoId(cardId);
-    setIsLoadingVideo(true);
-    setIsPlaying(true);
-  };
-
-  const stopPreview = () => {
+  const stopLocalPlayback = useCallback(() => {
+    clearHoverTimer();
     if (videoRef.current) {
       videoRef.current.pause();
       videoRef.current.currentTime = 0;
@@ -80,10 +72,49 @@ export default function TemplateCard({ template }: TemplateCardProps) {
     setIsPlaying(false);
     setIsLoadingVideo(false);
     setPlaybackSpeed(1);
-    if (currentlyPlayingVideoId === cardId) {
-      setCurrentlyPlayingVideoId(null);
-    }
-  };
+  }, [clearHoverTimer]);
+
+  useEffect(() => {
+    return () => {
+      clearHoverTimer();
+      releasePreviewPlayback(cardId);
+    };
+  }, [cardId, clearHoverTimer]);
+
+  // Stop streaming preview video when user switches browser tabs (saves server/CDN bandwidth)
+  useEffect(() => {
+    if (!isPlaying) return;
+    const onVisChange = () => {
+      if (document.visibilityState === "hidden") {
+        stopLocalPlayback();
+        releasePreviewPlayback(cardId);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => document.removeEventListener("visibilitychange", onVisChange);
+  }, [isPlaying, cardId, stopLocalPlayback]);
+
+  const startPreview = useCallback(() => {
+    if (!template.s3VideoUrl) return;
+    clearHoverTimer();
+    claimPreviewPlayback(cardId, stopLocalPlayback);
+    setIsLoadingVideo(true);
+    setIsPlaying(true);
+  }, [cardId, clearHoverTimer, stopLocalPlayback, template.s3VideoUrl]);
+
+  // 180ms hover intent prevents firing wasted MP4 downloads when cursor sweeps across the grid
+  const handleMouseEnter = useCallback(() => {
+    if (!template.s3VideoUrl) return;
+    clearHoverTimer();
+    hoverTimerRef.current = setTimeout(() => {
+      startPreview();
+    }, 180);
+  }, [clearHoverTimer, startPreview, template.s3VideoUrl]);
+
+  const stopPreview = useCallback(() => {
+    stopLocalPlayback();
+    releasePreviewPlayback(cardId);
+  }, [cardId, stopLocalPlayback]);
 
   useEffect(() => {
     if (isPlaying && videoRef.current) {
@@ -125,9 +156,9 @@ export default function TemplateCard({ template }: TemplateCardProps) {
   return (
     <Link
       href={href}
-      onMouseEnter={startPreview}
+      onMouseEnter={handleMouseEnter}
       onMouseLeave={stopPreview}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[var(--border)]/60 bg-[var(--card)] shadow-sm transition-shadow duration-300 hover:shadow-lg cursor-pointer"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[var(--border)]/80 bg-[var(--card)] shadow-[0_2px_10px_rgba(24,24,27,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--brand-start)]/45 hover:shadow-[0_14px_30px_-10px_rgba(24,24,27,0.14)] cursor-pointer"
       style={{ WebkitTapHighlightColor: "transparent" }}
     >
       {/* 9:16 Video / Thumbnail Container */}
@@ -139,6 +170,7 @@ export default function TemplateCard({ template }: TemplateCardProps) {
           src={r2ImageUrl(template.thumbnailUrl)}
           alt={template.title}
           loading="lazy"
+          decoding="async"
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
             isPlaying && !isLoadingVideo ? "opacity-0" : "opacity-100"
           }`}
@@ -149,6 +181,7 @@ export default function TemplateCard({ template }: TemplateCardProps) {
             ref={videoRef}
             src={template.s3VideoUrl}
             poster={r2ImageUrl(template.thumbnailUrl)}
+            preload="metadata"
             playsInline
             loop
             muted={isMuted}
@@ -176,15 +209,15 @@ export default function TemplateCard({ template }: TemplateCardProps) {
 
         {/* Duration Pill (top-left, hidden when playing) */}
         {!isPlaying && (
-          <div className="pointer-events-none absolute left-2 top-2 z-20 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
+          <div className="pointer-events-none absolute left-2 top-2 z-20 rounded-full bg-black/55 backdrop-blur-md px-2 py-1 text-[10.5px] font-semibold leading-none text-white tabular-nums ring-1 ring-white/15">
             {formatDuration(template.duration)}
           </div>
         )}
 
         {/* Bestseller Badge (bottom-left) */}
         {template.isBestSeller && (
-          <div className="pointer-events-none absolute bottom-2 left-2 z-20 rounded-md bg-[var(--brand-end)] px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-white shadow-sm">
-            Bestseller
+          <div className="pointer-events-none absolute bottom-2 left-2 z-20 rounded-full bg-gradient-to-r from-[var(--brand-start)] to-[var(--brand-end)] px-2 py-1 text-[9.5px] font-bold uppercase leading-none tracking-wider text-white shadow-sm">
+            ★ Bestseller
           </div>
         )}
 
@@ -222,35 +255,35 @@ export default function TemplateCard({ template }: TemplateCardProps) {
       </div>
 
       {/* Card Content Body */}
-      <div className="flex flex-1 flex-col gap-0.5 p-2">
+      <div className="flex flex-1 flex-col gap-0.5 p-2.5">
         <h3
-          className="h-[17px] cursor-pointer truncate text-[12.5px] font-semibold leading-[17px] text-[var(--foreground)]"
+          className="h-[18px] cursor-pointer truncate text-[13px] font-semibold leading-[18px] text-[var(--foreground)] group-hover:text-[var(--brand-end)] transition-colors"
           style={{ fontFamily: "var(--font-header)" }}
           title={template.title}
         >
           {template.title}
         </h3>
         <p
-          className="h-[13px] truncate text-[10px] leading-[13px] text-[var(--muted-foreground)]"
+          className="h-[14px] truncate text-[10.5px] leading-[14px] text-[var(--muted-foreground)]"
           style={{ fontFamily: "var(--font-body)" }}
         >
           {subtitle}
         </p>
 
         {/* Price Row */}
-        <div className="mt-auto flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 pt-1">
+        <div className="mt-auto flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-1.5">
           <span
-            className="text-[13.5px] font-bold text-[var(--foreground)]"
+            className="text-[14px] font-bold text-[var(--foreground)]"
             style={{ fontFamily: "var(--font-body)" }}
           >
             ₹{effectivePrice}
           </span>
           {originalPrice > effectivePrice && (
             <>
-              <span className="text-[10px] text-[var(--muted-foreground)] line-through">
+              <span className="text-[10.5px] text-[var(--muted-foreground)] line-through">
                 ₹{originalPrice}
               </span>
-              <span className="text-[10px] font-semibold text-[var(--accent)]">
+              <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[9.5px] font-bold leading-none text-[var(--accent)]">
                 {discountPct}% OFF
               </span>
             </>
@@ -258,10 +291,19 @@ export default function TemplateCard({ template }: TemplateCardProps) {
         </div>
 
         {/* Customize Now CTA */}
-        <span className="mt-1.5 inline-flex w-full items-center justify-center rounded-md bg-gradient-to-r from-[var(--brand-start)] to-[var(--brand-end)] px-2 py-[7px] text-[11px] font-semibold text-white shadow-sm transition-transform duration-200 group-hover:scale-[1.02]">
+        <span className="mt-2 inline-flex w-full items-center justify-center rounded-lg bg-gradient-to-r from-[var(--brand-start)] to-[var(--brand-end)] px-2.5 py-2 text-[11.5px] font-semibold text-white shadow-xs transition-all duration-200 group-hover:shadow-md group-hover:brightness-105">
           Customize Now
         </span>
       </div>
     </Link>
   );
 }
+
+export default React.memo(
+  TemplateCard,
+  (prev, next) =>
+    prev.template._id === next.template._id &&
+    prev.template.thumbnailUrl === next.template.thumbnailUrl &&
+    prev.template.price === next.template.price &&
+    prev.template.discountPrice === next.template.discountPrice
+);

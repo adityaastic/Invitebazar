@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f5f5;
-  --foreground: #171717;
+  --background: #faf8f5;
+  --foreground: #18181b;
   --card: #ffffff;
-  --card-foreground: #171717;
-  --muted: #f3f4f6;
-  --muted-foreground: #6b7280;
-  --accent: #d32f2f;
+  --card-foreground: #18181b;
+  --muted: #f4f1ec;
+  --muted-foreground: #64605c;
+  --accent: #e11d48;
   --accent-foreground: #ffffff;
-  --border: #e5e7eb;
-  --input: #f9fafb;
-  --ring: #ff9966;
-  --radius: 0.625rem;
-  --brand-start: #ff9966;
-  --brand-end: #ff5e62;
+  --border: #eae4dc;
+  --input: #faf8f5;
+  --ring: #ff7e5f;
+  --radius: 0.75rem;
+  --brand-start: #ff8a4c;
+  --brand-end: #f43f5e;
   --card-bg: #ffffff;
-  --muted-bg: #f3f4f6;
+  --muted-bg: #f4f1ec;
   --font-space-grotesk: "Space Grotesk";
   --font-plus-jakarta: "Plus Jakarta Sans";
   --font-inter: "Inter";
@@ -121,7 +121,7 @@ body[data-searching="1"] #category-rows {
 }
 
 .shadow-brand-glow {
-  box-shadow: 0 4px 14px rgba(255, 94, 98, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(244, 63, 94, 0.32);
 }
 
 .brand-gradient-bg {
@@ -133,6 +133,11 @@ body[data-searching="1"] #category-rows {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+::selection {
+  background-color: rgba(244, 63, 94, 0.16);
+  color: var(--foreground);
 }
 
 /* Group hover visibility fix for navbar dropdowns */

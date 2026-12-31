@@ -46,6 +46,7 @@ function PaymentResponseContent() {
   const orderIdParam =
     searchParams.get("order_id") || searchParams.get("orderId") || "";
   const paymentIdParam = searchParams.get("payment_id") || "";
+  const tokenParam = searchParams.get("token") || "";
 
   const { orders, createOrder, showToast } = useAppStore();
 
@@ -53,6 +54,7 @@ function PaymentResponseContent() {
     "verifying" | "paid" | "pending" | "failed" | "not_found"
   >("verifying");
   const [order, setOrder] = useState<VerifiedOrder | null>(null);
+  const [orderToken, setOrderToken] = useState<string>(tokenParam);
   const [isRendering, setIsRendering] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string>("");
   const syncedOrderRef = useRef<string | null>(null);
@@ -67,11 +69,12 @@ function PaymentResponseContent() {
       const qs = new URLSearchParams();
       if (orderIdParam) qs.set("order_id", orderIdParam);
       if (paymentIdParam) qs.set("payment_id", paymentIdParam);
+      if (tokenParam) qs.set("token", tokenParam);
 
       const res = await fetch(`/api/payments/verify?${qs.toString()}`, {
         cache: "no-store",
       });
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 401 || res.status === 403) {
         setVerifyState("not_found");
         return "not_found";
       }
@@ -79,10 +82,14 @@ function PaymentResponseContent() {
       const data = (await res.json()) as {
         status?: VerifiedOrder["status"];
         order?: VerifiedOrder;
+        orderToken?: string;
       };
 
       if (data.order) {
         setOrder(data.order);
+      }
+      if (data.orderToken) {
+        setOrderToken(data.orderToken);
       }
 
       if (data.status === "paid") {
@@ -104,7 +111,7 @@ function PaymentResponseContent() {
       setVerifyState("pending");
       return "pending";
     }
-  }, [orderIdParam, paymentIdParam]);
+  }, [orderIdParam, paymentIdParam, tokenParam]);
 
   // Poll server-side verification until paid/failed (never grant access from return_url query params alone)
   useEffect(() => {
@@ -141,6 +148,7 @@ function PaymentResponseContent() {
       createOrder({
         _id: order.orderId,
         orderSlug: order.orderId,
+        orderToken: orderToken || tokenParam || undefined,
         itemType: order.itemType,
         templateId: order.templateId,
         templateSlug: order.templateSlug,
@@ -151,12 +159,12 @@ function PaymentResponseContent() {
         discount: order.discountInr,
         amount: order.amountInr,
         couponCode: order.couponCode,
-        customer: order.customer,
-        customization: order.customization,
+        customer: order.customer || { firstName: "", lastName: "", email: "", phone: "" },
+        customization: order.customization || {},
         styleOverrides: order.styleOverrides,
       });
     }
-  }, [verifyState, order, orders, createOrder, downloadUrl]);
+  }, [verifyState, order, orders, createOrder, downloadUrl, orderToken, tokenParam]);
 
   const handleRenderAndDownload = async () => {
     if (!order || order.itemType !== "template") return;
@@ -177,9 +185,8 @@ function PaymentResponseContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          templateId: order.templateId,
-          values: order.customization || {},
-          styleOverrides: order.styleOverrides || {},
+          orderId: order.orderId,
+          orderToken: orderToken || tokenParam || undefined,
           quality: "hd",
         }),
       });

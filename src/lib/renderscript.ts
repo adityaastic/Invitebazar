@@ -130,6 +130,8 @@ export interface ParsedRenderScript {
   elements: RenderElement[];
   fonts: string[];
   scenes: RenderSceneSummary[];
+  /** Precomputed once at parse time — avoids full-script string joins & regexes at 30–60fps */
+  hasGaneshCue?: boolean;
 }
 
 function parsePct(val: unknown, fallback: number): number {
@@ -876,6 +878,24 @@ export function parseRenderScript(
     }
   }
 
+  // Pre-sort elements by track once at parse time so frame rendering never sorts per frame
+  elements.sort((a, b) => a.track - b.track);
+
+  // Precompute Hindu/Ganesh motif detection once at parse time (never per frame)
+  const allScriptText = elements
+    .filter((e) => e.type === "text")
+    .map((e) => `${e.name} ${e.text}`)
+    .join(" ");
+  const hasNonHinduCue =
+    /\b(nikah|bismillah|allah|quran|mashallah|inshallah|walima|eid|mubarak|christian|church|jesus|christ|holy matrimony|anand karaj|waheguru|ik onkar|gurudwara|sikh|jain|parna|navkar|namokar|mahavir|jinendra|tapasya|tapasvi|derasar|varsitap|paryushan|tirthankar|birthday|baby shower|gender reveal|pool party|cocktail|retirement)\b|(જિનેન્દ્ર|પારણા|તપસ્યા|વર્ષીતપ|દેરાસર|જૈન|जिनेंद्र|पारणा|तपस्या|जैन)/i.test(
+      allScriptText
+    );
+  const hasGaneshCue =
+    !hasNonHinduCue &&
+    /(श्री\s*गणेश|गणेशाय|ganesh|ganpati|bappa|shlok|namah|mantra|ॐ)/i.test(
+      allScriptText
+    );
+
   const scenes = Array.from(sceneMap.values())
     .sort((a, b) => a.startTime - b.startTime)
     .map((sc, i) => ({ ...sc, index: i }));
@@ -890,6 +910,7 @@ export function parseRenderScript(
     elements,
     fonts: Array.from(fontSet),
     scenes,
+    hasGaneshCue,
   };
 }
 
@@ -947,6 +968,25 @@ function wrapTextToWidth(
   return lines.length ? lines : [""];
 }
 
+interface CachedTextLayout {
+  fontSize: number;
+  lines: string[];
+  lineWidths: number[];
+  letterSpacingPx: number;
+  fontStr: string;
+}
+
+const MAX_TEXT_LAYOUT_CACHE = 512;
+const textLayoutCache = new Map<string, CachedTextLayout>();
+
+function setTextLayoutCache(key: string, val: CachedTextLayout): void {
+  if (textLayoutCache.size >= MAX_TEXT_LAYOUT_CACHE) {
+    const oldest = textLayoutCache.keys().next().value;
+    if (oldest) textLayoutCache.delete(oldest);
+  }
+  textLayoutCache.set(key, val);
+}
+
 function fitFontSize(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -956,8 +996,13 @@ function fitFontSize(
   fontFamily: string,
   fontWeight: number,
   fontItalic: boolean,
-  sizeScale: number
-): { fontSize: number; lines: string[]; letterSpacingPx: number } {
+  sizeScale: number,
+  fontRevision = 0
+): CachedTextLayout {
+  const cacheKey = `${el.id}|${text}|${fontFamily}|${fontWeight}|${fontItalic ? 1 : 0}|${sizeScale.toFixed(2)}|${Math.round(boxWidth)}|${Math.round(boxHeight)}|${fontRevision}`;
+  const hit = textLayoutCache.get(cacheKey);
+  if (hit) return hit;
+
   const maxAllowed = el.fontSize
     ? el.fontSize
     : Math.min(el.fontSizeMax || boxHeight * 0.96, boxHeight * 1.05, 220);
@@ -996,13 +1041,25 @@ function fitFontSize(
 
   const finalSize = Math.max(10, best * sizeScale);
   const lsPx = el.letterSpacing * finalSize;
-  ctx.font = `${fontItalic ? "italic " : ""}${fontWeight} ${finalSize}px "${fontFamily}", Georgia, serif`;
+  const fontStr = `${fontItalic ? "italic " : ""}${fontWeight} ${finalSize}px "${fontFamily}", Georgia, serif`;
+  ctx.font = fontStr;
   const finalLines =
     Math.abs(sizeScale - 1) > 0.01
       ? wrapTextToWidth(ctx, text, boxWidth * 1.05, lsPx)
       : bestLines;
+  const lineWidths = finalLines.map((ln) =>
+    ln ? ctx.measureText(ln).width + Math.max(0, ln.length - 1) * lsPx : 0
+  );
 
-  return { fontSize: finalSize, lines: finalLines, letterSpacingPx: lsPx };
+  const layout: CachedTextLayout = {
+    fontSize: finalSize,
+    lines: finalLines,
+    lineWidths,
+    letterSpacingPx: lsPx,
+    fontStr,
+  };
+  setTextLayoutCache(cacheKey, layout);
+  return layout;
 }
 
 function drawOrnamentalDivider(
@@ -1212,33 +1269,24 @@ export function renderScriptFrameToCanvas(
   t: number,
   values: Record<string, string>,
   styleOverrides: Record<string, FieldStyleOverride>,
-  imageCache: Map<string, HTMLImageElement>
+  imageCache: Map<string, HTMLImageElement>,
+  fontRevision = 0
 ) {
-  const active = script.elements
-    .filter((el) => t >= el.startTime && t <= el.endTime)
-    .sort((a, b) => a.track - b.track);
+  // script.elements is already pre-sorted by track in parseRenderScript()
+  let fallbackOrnamentColor = "#9a7b2c";
+  for (let i = 0; i < script.elements.length; i++) {
+    const e = script.elements[i];
+    if (t >= e.startTime && t <= e.endTime && e.type === "text" && e.fillColor) {
+      fallbackOrnamentColor = e.fillColor;
+      break;
+    }
+  }
 
-  // Pick a tasteful fallback ornament tint from the active scene's text color
-  const activeTextSample = active.find((e) => e.type === "text" && e.fillColor);
-  const fallbackOrnamentColor = activeTextSample?.fillColor || "#9a7b2c";
+  const scriptHasGaneshCue = Boolean(script.hasGaneshCue);
 
-  // Detect strictly whether this script uses explicit Hindu/Ganesh motifs
-  // (never trigger Ganesh medallion on Muslim, Christian, Sikh, Jain, Birthday, or generic weddings)
-  const allScriptText = script.elements
-    .filter((e) => e.type === "text")
-    .map((e) => `${e.name} ${e.text}`)
-    .join(" ");
-  const hasNonHinduCue =
-    /\b(nikah|bismillah|allah|quran|mashallah|inshallah|walima|eid|mubarak|christian|church|jesus|christ|holy matrimony|anand karaj|waheguru|ik onkar|gurudwara|sikh|jain|parna|navkar|namokar|mahavir|jinendra|tapasya|tapasvi|derasar|varsitap|paryushan|tirthankar|birthday|baby shower|gender reveal|pool party|cocktail|retirement)\b|(જિનેન્દ્ર|પારણા|તપસ્યા|વર્ષીતપ|દેરાસર|જૈન|जिनेंद्र|पारणा|तपस्या|जैन)/i.test(
-      allScriptText
-    );
-  const scriptHasGaneshCue =
-    !hasNonHinduCue &&
-    /(श्री\s*गणेश|गणेशाय|ganesh|ganpati|bappa|shlok|namah|mantra|ॐ)/i.test(
-      allScriptText
-    );
-
-  for (const el of active) {
+  for (let idx = 0; idx < script.elements.length; idx++) {
+    const el = script.elements[idx];
+    if (t < el.startTime || t > el.endTime) continue;
     const { enterAnim, enterP, exitAnim, exitP } = computeAnimWindowState(
       el.animations,
       el.startTime,
@@ -1448,7 +1496,7 @@ export function renderScriptFrameToCanvas(
               ? 0.5
               : el.xAlignment;
 
-      const { fontSize, lines, letterSpacingPx } = fitFontSize(
+      const { fontSize, lines, lineWidths, letterSpacingPx, fontStr } = fitFontSize(
         ctx,
         text,
         el,
@@ -1457,11 +1505,12 @@ export function renderScriptFrameToCanvas(
         fontFamily,
         fontWeight,
         fontItalic,
-        sizeScale
+        sizeScale,
+        fontRevision
       );
 
       ctx.save();
-      ctx.font = `${fontItalic ? "italic " : ""}${fontWeight} ${fontSize}px "${fontFamily}", Georgia, serif`;
+      ctx.font = fontStr;
       ctx.textBaseline = "middle";
 
       let fillStyle: string | CanvasGradient = ov.color || el.fillColor || "#ffffff";
@@ -1524,8 +1573,7 @@ export function renderScriptFrameToCanvas(
         const line = lines[li];
         if (!line) continue;
         const y = startY + li * lineStep;
-        const lineW =
-          ctx.measureText(line).width + Math.max(0, line.length - 1) * letterSpacingPx;
+        const lineW = lineWidths[li];
         const lineLeft = boxLeft + (boxWidth - lineW) * xAlign;
 
         const isAnimatingPerChar =

@@ -7,6 +7,7 @@ import {
   claimWebhookEvent,
   findServerOrderBySessionOrPayment,
   getServerOrder,
+  markServerOrderPaid,
   updateServerOrder,
 } from "@/lib/order-store";
 
@@ -52,12 +53,15 @@ export async function POST(request: Request) {
 
     const data = event.data as unknown as {
       payment_id?: string;
+      total_amount?: number;
+      currency?: string;
       customer?: { customer_id?: string };
       metadata?: Record<string, string>;
     };
     const orderId = data?.metadata?.order_id;
     const paymentId = data?.payment_id;
     const customerId = data?.customer?.customer_id;
+    const paidAmountPaise = data?.total_amount;
 
     const targetOrder =
       (orderId ? await getServerOrder(orderId) : null) ||
@@ -75,14 +79,31 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     switch (event.type) {
       case "payment.succeeded": {
-        const wasAlreadyPaid = targetOrder.status === "paid";
-        await updateServerOrder(targetOrder.orderId, {
-          status: "paid",
+        const expectedPaise = Math.round(targetOrder.amountInr * 100);
+        const paidCurrency = String(data?.currency || "").toUpperCase();
+        if (paidCurrency && paidCurrency !== "INR") {
+          console.error(
+            `[api/webhook/dodo] Currency mismatch for ${targetOrder.orderId}: received=${paidCurrency}, expected=INR`
+          );
+          break;
+        }
+        if (
+          expectedPaise > 0 &&
+          (typeof paidAmountPaise !== "number" ||
+            !Number.isFinite(paidAmountPaise) ||
+            paidAmountPaise < expectedPaise)
+        ) {
+          console.error(
+            `[api/webhook/dodo] Payment amount mismatch for ${targetOrder.orderId}: received=${paidAmountPaise}, expected=${expectedPaise}`
+          );
+          break;
+        }
+        const { transitionedToPaid } = await markServerOrderPaid(targetOrder.orderId, {
           paidAt: targetOrder.paidAt || now,
           ...(paymentId ? { dodoPaymentId: paymentId } : {}),
           ...(customerId ? { dodoCustomerId: customerId } : {}),
         });
-        if (!wasAlreadyPaid && targetOrder.couponCode) {
+        if (transitionedToPaid && targetOrder.couponCode) {
           try {
             const conn = await connectToDatabase();
             if (conn) {

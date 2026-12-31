@@ -51,7 +51,7 @@ export interface IDraftDoc extends Document {
 
 const DraftSchema = new Schema<IDraftDoc>(
   {
-    draftId: { type: String, required: true, unique: true, index: true },
+    draftId: { type: String, required: true, index: true },
     userEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
     templateId: { type: String, required: true, index: true },
     templateSlug: { type: String, required: true },
@@ -64,6 +64,8 @@ const DraftSchema = new Schema<IDraftDoc>(
   },
   { timestamps: true, collection: "drafts" }
 );
+DraftSchema.index({ userEmail: 1, updatedAt: -1 });
+DraftSchema.index({ userEmail: 1, draftId: 1 }, { unique: true });
 
 /* -------------------------------------------------------------------------- */
 /* 3. Order                                                                   */
@@ -142,6 +144,7 @@ const OrderSchema = new Schema<IOrderDoc>(
   },
   { timestamps: true, collection: "orders" }
 );
+OrderSchema.index({ "customer.email": 1, status: 1, createdAt: -1 });
 
 /* -------------------------------------------------------------------------- */
 /* 4. WebhookEvent (idempotency guard for Dodo webhooks)                      */
@@ -159,6 +162,11 @@ const WebhookEventSchema = new Schema<IWebhookEventDoc>(
     processedAt: { type: Date, default: Date.now },
   },
   { collection: "webhook_events" }
+);
+// Auto-expire idempotency records after 90 days so collection size stays bounded
+WebhookEventSchema.index(
+  { processedAt: 1 },
+  { expireAfterSeconds: 60 * 60 * 24 * 90 }
 );
 
 /* -------------------------------------------------------------------------- */
@@ -218,6 +226,7 @@ const InquirySchema = new Schema<IInquiryDoc>(
   },
   { timestamps: true, collection: "inquiries" }
 );
+InquirySchema.index({ status: 1, createdAt: -1 });
 
 /* -------------------------------------------------------------------------- */
 /* 7. Template (catalog seeded into MongoDB for live Admin Panel updates)     */
@@ -270,6 +279,7 @@ const TemplateSchema = new Schema<ITemplateDoc>(
   },
   { timestamps: true, collection: "templates" }
 );
+TemplateSchema.index({ status: 1, isBestSeller: -1, createdAt: -1 });
 
 export const UserModel: Model<IUserDoc> =
   (mongoose.models.User as Model<IUserDoc>) || mongoose.model<IUserDoc>("User", UserSchema);
@@ -292,6 +302,31 @@ export const InquiryModel: Model<IInquiryDoc> =
   (mongoose.models.Inquiry as Model<IInquiryDoc>) ||
   mongoose.model<IInquiryDoc>("Inquiry", InquirySchema);
 
+/* -------------------------------------------------------------------------- */
+/* 8. OtpChallengeState (persistent single-use & attempt tracking for OTPs)   */
+/* -------------------------------------------------------------------------- */
+export interface IOtpChallengeStateDoc extends Document {
+  nonce: string;
+  attempts: number;
+  consumed: boolean;
+  expiresAt: Date;
+}
+
+const OtpChallengeStateSchema = new Schema<IOtpChallengeStateDoc>(
+  {
+    nonce: { type: String, required: true, unique: true, index: true },
+    attempts: { type: Number, default: 0 },
+    consumed: { type: Boolean, default: false },
+    expiresAt: { type: Date, required: true },
+  },
+  { collection: "otp_challenges" }
+);
+OtpChallengeStateSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export const TemplateModel: Model<ITemplateDoc> =
   (mongoose.models.Template as Model<ITemplateDoc>) ||
   mongoose.model<ITemplateDoc>("Template", TemplateSchema);
+
+export const OtpChallengeStateModel: Model<IOtpChallengeStateDoc> =
+  (mongoose.models.OtpChallengeState as Model<IOtpChallengeStateDoc>) ||
+  mongoose.model<IOtpChallengeStateDoc>("OtpChallengeState", OtpChallengeStateSchema);

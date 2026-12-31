@@ -110,21 +110,29 @@ export default function CanvasVideoPlayer({
   onApplyChanges,
 }: CanvasVideoPlayerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const posterImgRef = useRef<HTMLImageElement | null>(null);
   const watermarkImgRef = useRef<HTMLImageElement | null>(null);
+  const watermarkLayerRef = useRef<HTMLCanvasElement | null>(null);
+  const watermarkLayerReadyRef = useRef(false);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const lastCleanFrameRef = useRef<HTMLCanvasElement | null>(null);
   const hasCleanFrameRef = useRef(false);
   const lastCleanTimeRef = useRef(0);
+  const lastDrawnVideoTimeRef = useRef(-1);
   const pendingSeekRef = useRef<number | null>(null);
-  const drawFrameRef = useRef<() => void>(() => {});
+  const retryCountRef = useRef(0);
+  const timeLabelRef = useRef<HTMLDivElement | null>(null);
+  const scrubberRef = useRef<HTMLInputElement | null>(null);
+  const drawFrameRef = useRef<(captureSnapshot?: boolean) => void>(() => {});
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
   const [isSeeking, setIsSeeking] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(
     script?.duration || fallbackDuration || 25
@@ -139,6 +147,7 @@ export default function CanvasVideoPlayer({
   const playingRef = useRef(isPlaying);
   const durationRef = useRef(duration);
   const showWatermarkRef = useRef(showWatermark);
+  const fontRevisionRef = useRef(0);
 
   scriptRef.current = script;
   valuesRef.current = values;
@@ -158,6 +167,7 @@ export default function CanvasVideoPlayer({
   }, [script?.fonts, styleOverrides]);
 
   const fontRevision = useDynamicGoogleFonts(allFontFamilies);
+  fontRevisionRef.current = fontRevision;
 
   // Clean local cached HD background video served from our own Next.js API (zero CORS taint!)
   const cleanVideoUrl = `/api/templates/${encodeURIComponent(templateId)}/video`;
@@ -172,13 +182,76 @@ export default function CanvasVideoPlayer({
     posterImgRef.current = img;
   }, [posterUrl]);
 
-  // Preload InviteBazar envelope icon mark (drawn directly into preview canvas top-right)
+  // Preload InviteBazar envelope icon mark and invalidate cached watermark layer on load
   useEffect(() => {
     const wm = new Image();
     wm.crossOrigin = "anonymous";
-    wm.onload = () => setAssetTick((x) => x + 1);
+    wm.onload = () => {
+      watermarkLayerReadyRef.current = false;
+      setAssetTick((x) => x + 1);
+    };
     wm.src = r2ImageUrl("/logo/invitebazar-icon.png");
     watermarkImgRef.current = wm;
+  }, []);
+
+  // Build cached offscreen watermark canvas ONCE (stamps in 1 drawImage call instead of 42 fillText + shadowBlur per frame!)
+  const getWatermarkLayer = useCallback((cw: number, ch: number) => {
+    if (
+      watermarkLayerReadyRef.current &&
+      watermarkLayerRef.current &&
+      watermarkLayerRef.current.width === cw &&
+      watermarkLayerRef.current.height === ch
+    ) {
+      return watermarkLayerRef.current;
+    }
+
+    const layer = watermarkLayerRef.current || document.createElement("canvas");
+    layer.width = cw;
+    layer.height = ch;
+    const wctx = layer.getContext("2d");
+    if (!wctx) return null;
+
+    wctx.clearRect(0, 0, cw, ch);
+    wctx.save();
+    wctx.translate(cw / 2, ch / 2);
+    wctx.rotate(-Math.PI / 6);
+    const wmFontSize = Math.max(18, Math.round(cw * 0.056));
+    wctx.font = `700 ${wmFontSize}px "Plus Jakarta Sans", Inter, sans-serif`;
+    wctx.textAlign = "center";
+    wctx.textBaseline = "middle";
+    const label = "INVITEBAZAR  •  PREVIEW";
+    const stepY = Math.round(ch * 0.19);
+    const stepX = Math.round(cw * 0.92);
+    for (let row = -3; row <= 3; row++) {
+      for (let col = -1; col <= 1; col++) {
+        const x = col * stepX + (row % 2 === 0 ? 0 : stepX * 0.45);
+        const y = row * stepY;
+        wctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+        wctx.fillText(label, x + 1.5, y + 1.5);
+        wctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        wctx.fillText(label, x, y);
+      }
+    }
+    wctx.restore();
+
+    const wm = watermarkImgRef.current;
+    if (wm && wm.complete && wm.naturalWidth > 0) {
+      wctx.save();
+      const iconSize = Math.round(cw * 0.11);
+      const ix = cw - iconSize - Math.round(cw * 0.03);
+      const iy = Math.round(cw * 0.03);
+      wctx.globalAlpha = 0.9;
+      wctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+      wctx.shadowBlur = 10;
+      wctx.shadowOffsetX = 0;
+      wctx.shadowOffsetY = 3;
+      wctx.drawImage(wm, ix, iy, iconSize, iconSize);
+      wctx.restore();
+    }
+
+    watermarkLayerRef.current = layer;
+    watermarkLayerReadyRef.current = true;
+    return layer;
   }, []);
 
   // Preload any user-uploaded / R2 image values so paused frames redraw as soon as an image loads
@@ -208,110 +281,106 @@ export default function CanvasVideoPlayer({
     }
   }, [values]);
 
-  // Single-frame Full-HD (1080x1920) canvas compositor
-  const drawSingleFrame = useCallback(() => {
-    const canvas = canvasRef.current;
-    const video = videoRef.current;
-    const sc = scriptRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const hasDecodedLiveFrame = Boolean(
-      video && video.readyState >= 2 && !video.seeking
-    );
-    const t = hasDecodedLiveFrame
-      ? video!.currentTime
-      : hasCleanFrameRef.current
-        ? lastCleanTimeRef.current
-        : video
-          ? video.currentTime
-          : 0;
-
-    if (hasDecodedLiveFrame && video) {
-      if (!lastCleanFrameRef.current) {
-        const off = document.createElement("canvas");
-        off.width = cw;
-        off.height = ch;
-        lastCleanFrameRef.current = off;
+  // Lightweight SD (540x960) preview canvas compositor — 4x faster on mobile & prevents
+  // free 1080p screen-recording; full 1080x1920 watermark-free HD is rendered only after payment.
+  const drawSingleFrame = useCallback(
+    (captureSnapshot = false) => {
+      const canvas = canvasRef.current;
+      const video = videoRef.current;
+      const sc = scriptRef.current;
+      if (!canvas) return;
+      if (!ctxRef.current) {
+        ctxRef.current = canvas.getContext("2d", { alpha: false });
       }
-      const offCtx = lastCleanFrameRef.current.getContext("2d");
-      if (offCtx) {
-        offCtx.imageSmoothingEnabled = true;
-        offCtx.imageSmoothingQuality = "high";
-        offCtx.drawImage(video, 0, 0, cw, ch);
-        hasCleanFrameRef.current = true;
-        lastCleanTimeRef.current = video.currentTime;
-      }
-    }
+      const ctx = ctxRef.current;
+      if (!ctx) return;
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.fillStyle = "#111111";
-    ctx.fillRect(0, 0, cw, ch);
-
-    // Native 1:1 scaling from logical RenderScript coordinates (e.g. 1080x1920) to Full-HD canvas
-    const srcW = sc?.width || 1080;
-    const srcH = sc?.height || 1920;
-    const scaleToCanvasX = cw / srcW;
-    const scaleToCanvasY = ch / srcH;
-
-    const zoomX = sc ? sampleKeyframes(sc.rootScaleX, t, 1) : 1;
-    const zoomY = sc ? sampleKeyframes(sc.rootScaleY, t, 1) : 1;
-
-    ctx.save();
-    ctx.scale(scaleToCanvasX, scaleToCanvasY);
-    if (zoomX !== 1 || zoomY !== 1) {
-      ctx.translate(srcW / 2, srcH / 2);
-      ctx.scale(zoomX, zoomY);
-      ctx.translate(-srcW / 2, -srcH / 2);
-    }
-
-    if (hasDecodedLiveFrame && video) {
-      ctx.drawImage(video, 0, 0, srcW, srcH);
-    } else if (hasCleanFrameRef.current && lastCleanFrameRef.current) {
-      ctx.drawImage(lastCleanFrameRef.current, 0, 0, srcW, srcH);
-    } else if (
-      posterImgRef.current &&
-      posterImgRef.current.complete &&
-      posterImgRef.current.naturalWidth > 0
-    ) {
-      ctx.drawImage(posterImgRef.current, 0, 0, srcW, srcH);
-    }
-
-    if (sc && (hasDecodedLiveFrame || hasCleanFrameRef.current)) {
-      renderScriptFrameToCanvas(
-        ctx,
-        sc,
-        t,
-        valuesRef.current,
-        stylesRef.current,
-        imageCacheRef.current
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const hasDecodedLiveFrame = Boolean(
+        video && video.readyState >= 2 && !video.seeking
       );
-    }
+      const t = hasDecodedLiveFrame
+        ? video!.currentTime
+        : hasCleanFrameRef.current
+          ? lastCleanTimeRef.current
+          : video
+            ? video.currentTime
+            : 0;
 
-    ctx.restore();
-
-    if (showWatermarkRef.current) {
-      const wm = watermarkImgRef.current;
-      if (wm && wm.complete && wm.naturalWidth > 0) {
-        ctx.save();
-        const iconSize = Math.round(cw * 0.11);
-        const ix = cw - iconSize - Math.round(cw * 0.03);
-        const iy = Math.round(cw * 0.03);
-        ctx.globalAlpha = 0.92;
-        ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 4;
-        ctx.drawImage(wm, ix, iy, iconSize, iconSize);
-        ctx.restore();
+      // Only snapshot offscreen paused frame when paused/seeking — NEVER double-copy frames during playback!
+      if (hasDecodedLiveFrame && video && (captureSnapshot || !playingRef.current)) {
+        if (!lastCleanFrameRef.current) {
+          const off = document.createElement("canvas");
+          off.width = cw;
+          off.height = ch;
+          lastCleanFrameRef.current = off;
+        }
+        const offCtx = lastCleanFrameRef.current.getContext("2d", { alpha: false });
+        if (offCtx) {
+          offCtx.drawImage(video, 0, 0, cw, ch);
+          hasCleanFrameRef.current = true;
+          lastCleanTimeRef.current = video.currentTime;
+        }
       }
-    }
-  }, []);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = playingRef.current ? "medium" : "high";
+      ctx.fillStyle = "#111111";
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Scale logical RenderScript coordinates (e.g. 1080x1920) down to fast SD preview canvas (540x960)
+      const srcW = sc?.width || 1080;
+      const srcH = sc?.height || 1920;
+      const scaleToCanvasX = cw / srcW;
+      const scaleToCanvasY = ch / srcH;
+
+      const zoomX = sc ? sampleKeyframes(sc.rootScaleX, t, 1) : 1;
+      const zoomY = sc ? sampleKeyframes(sc.rootScaleY, t, 1) : 1;
+
+      ctx.save();
+      ctx.scale(scaleToCanvasX, scaleToCanvasY);
+      if (zoomX !== 1 || zoomY !== 1) {
+        ctx.translate(srcW / 2, srcH / 2);
+        ctx.scale(zoomX, zoomY);
+        ctx.translate(-srcW / 2, -srcH / 2);
+      }
+
+      if (hasDecodedLiveFrame && video) {
+        ctx.drawImage(video, 0, 0, srcW, srcH);
+      } else if (hasCleanFrameRef.current && lastCleanFrameRef.current) {
+        ctx.drawImage(lastCleanFrameRef.current, 0, 0, srcW, srcH);
+      } else if (
+        posterImgRef.current &&
+        posterImgRef.current.complete &&
+        posterImgRef.current.naturalWidth > 0
+      ) {
+        ctx.drawImage(posterImgRef.current, 0, 0, srcW, srcH);
+      }
+
+      if (sc && (hasDecodedLiveFrame || hasCleanFrameRef.current)) {
+        renderScriptFrameToCanvas(
+          ctx,
+          sc,
+          t,
+          valuesRef.current,
+          stylesRef.current,
+          imageCacheRef.current,
+          fontRevisionRef.current
+        );
+      }
+
+      ctx.restore();
+
+      if (showWatermarkRef.current) {
+        const wmLayer = getWatermarkLayer(cw, ch);
+        if (wmLayer) {
+          ctx.drawImage(wmLayer, 0, 0);
+        }
+      }
+    },
+    [getWatermarkLayer]
+  );
 
   drawFrameRef.current = drawSingleFrame;
 
@@ -400,17 +469,37 @@ export default function CanvasVideoPlayer({
     showWatermark,
   ]);
 
-  // 60fps Canvas loop ONLY while the video is actively playing!
+  // Frame-synced playback loop with ZERO React re-renders during playback!
+  // Uses requestVideoFrameCallback when available (draws strictly once per decoded video frame
+  // instead of redrawing duplicate frames at 60–120fps) and updates scrubber/timer directly via DOM refs.
   useEffect(() => {
     if (!isPlaying) return;
-    let rafId = 0;
-    let uiTick = 0;
+    const video = videoRef.current as
+      | (HTMLVideoElement & {
+          requestVideoFrameCallback?: (
+            cb: (now: number, meta: { mediaTime: number }) => void
+          ) => number;
+          cancelVideoFrameCallback?: (handle: number) => void;
+        })
+      | null;
+    if (!video) return;
 
-    const tick = () => {
-      drawFrameRef.current();
-      const video = videoRef.current;
-      uiTick++;
-      if (video && !video.seeking && uiTick % 4 === 0) {
+    let cancelled = false;
+    let handle = 0;
+    let lastUiSyncMs = 0;
+    lastDrawnVideoTimeRef.current = -1;
+
+    const syncUiAndDraw = (forceDraw = false) => {
+      if (cancelled) return;
+      const curT = video.currentTime;
+      if (forceDraw || Math.abs(curT - lastDrawnVideoTimeRef.current) > 0.001) {
+        lastDrawnVideoTimeRef.current = curT;
+        drawFrameRef.current(false);
+      }
+
+      const nowMs = performance.now();
+      if (!video.seeking && nowMs - lastUiSyncMs >= 160) {
+        lastUiSyncMs = nowMs;
         const vidDur =
           Number.isFinite(video.duration) && video.duration > 0
             ? video.duration
@@ -418,19 +507,59 @@ export default function CanvasVideoPlayer({
         if (Math.abs(vidDur - durationRef.current) > 0.25) {
           setDuration(vidDur);
         }
-        setCurrentTime(video.currentTime);
-        onTimeChangeRef.current?.(video.currentTime, vidDur, !video.paused);
+        if (timeLabelRef.current) {
+          timeLabelRef.current.textContent = formatSeconds(curT);
+        }
+        if (scrubberRef.current) {
+          scrubberRef.current.value = String(Math.min(curT, vidDur || 20));
+        }
+        onTimeChangeRef.current?.(curT, vidDur, !video.paused);
       }
-      rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    if (typeof video.requestVideoFrameCallback === "function") {
+      const onVideoFrame = () => {
+        if (cancelled) return;
+        syncUiAndDraw(true);
+        handle = video.requestVideoFrameCallback!(onVideoFrame);
+      };
+      // Draw immediate current frame, then lock strictly to decoded video frames
+      syncUiAndDraw(true);
+      handle = video.requestVideoFrameCallback(onVideoFrame);
+      return () => {
+        cancelled = true;
+        video.cancelVideoFrameCallback?.(handle);
+      };
+    }
+
+    const tick = () => {
+      if (cancelled) return;
+      syncUiAndDraw(false);
+      handle = requestAnimationFrame(tick);
+    };
+    handle = requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(handle);
+    };
+  }, [isPlaying]);
+
+  // Auto-pause preview when browser tab is hidden to save mobile battery & server bandwidth
+  useEffect(() => {
+    if (!isPlaying) return;
+    const onVis = () => {
+      if (document.visibilityState === "hidden" && videoRef.current) {
+        videoRef.current.pause();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
   }, [isPlaying]);
 
   const startPlaybackWithLatestEdits = (restartFromZero = false) => {
     const v = videoRef.current;
     if (!v) return;
+    setVideoError(false);
     if (hasPendingChanges && onApplyChanges) {
       onApplyChanges();
     }
@@ -438,7 +567,21 @@ export default function CanvasVideoPlayer({
       v.currentTime = 0;
       setCurrentTime(0);
     }
-    v.play().catch(() => {});
+    if (v.readyState < 3) {
+      setIsBuffering(true);
+    }
+    v.play().catch(() => {
+      // Fallback: if browser blocks unmuted playback, seamlessly retry muted so review never fails
+      if (!v.muted) {
+        v.muted = true;
+        setIsMuted(true);
+        v.play().catch(() => {
+          setIsBuffering(false);
+        });
+      } else {
+        setIsBuffering(false);
+      }
+    });
   };
 
   const togglePlay = () => {
@@ -470,12 +613,12 @@ export default function CanvasVideoPlayer({
   return (
     <div className="relative mx-auto w-full max-w-[330px] sm:max-w-[350px] flex flex-col items-center gap-3">
       <div className="relative w-full rounded-[24px] border border-amber-200/50 ring-1 ring-black/10 overflow-hidden aspect-[9/16] bg-[#0d0d10] group shadow-[0_22px_55px_rgba(0,0,0,0.22)]">
-        {/* Clean HD background video with original AAC music */}
+        {/* Background video with metadata-only preload to save server bandwidth until play/seek */}
         <video
           ref={videoRef}
           src={cleanVideoUrl}
           playsInline
-          preload="auto"
+          preload="metadata"
           aria-hidden="true"
           onLoadStart={() => setIsBuffering(true)}
           onWaiting={() => setIsBuffering(true)}
@@ -544,9 +687,36 @@ export default function CanvasVideoPlayer({
           }}
           onCanPlay={() => {
             setVideoReady(true);
+            setVideoError(false);
             setIsBuffering(false);
             setIsSeeking(false);
-            requestAnimationFrame(() => drawFrameRef.current());
+            requestAnimationFrame(() => drawFrameRef.current(true));
+          }}
+          onPlaying={() => {
+            setVideoReady(true);
+            setVideoError(false);
+            setIsBuffering(false);
+            setIsSeeking(false);
+            setIsPlaying(true);
+          }}
+          onStalled={() => {
+            if (playingRef.current) setIsBuffering(true);
+          }}
+          onError={() => {
+            // One-time automatic recovery if network hiccups during preview load
+            const v = videoRef.current;
+            if (v && retryCountRef.current < 1) {
+              retryCountRef.current += 1;
+              setIsBuffering(true);
+              setTimeout(() => {
+                if (videoRef.current) {
+                  videoRef.current.load();
+                }
+              }, 800);
+            } else {
+              setIsBuffering(false);
+              setVideoError(true);
+            }
           }}
           onPlay={() => {
             setIsPlaying(true);
@@ -558,38 +728,63 @@ export default function CanvasVideoPlayer({
           }}
           onPause={() => {
             setIsPlaying(false);
-            requestAnimationFrame(() => drawFrameRef.current());
+            const curT = videoRef.current?.currentTime || 0;
+            setCurrentTime(curT);
+            requestAnimationFrame(() => drawFrameRef.current(true));
             onTimeChange?.(
-              videoRef.current?.currentTime || 0,
+              curT,
               videoRef.current?.duration || duration,
               false
             );
           }}
           onEnded={() => {
             setIsPlaying(false);
-            requestAnimationFrame(() => drawFrameRef.current());
+            const endT = videoRef.current?.duration || duration;
+            setCurrentTime(endT);
+            requestAnimationFrame(() => drawFrameRef.current(true));
           }}
           className="pointer-events-none opacity-0 absolute top-0 left-0 w-[2px] h-[2px] -z-10"
         />
 
-        {/* Native Full-HD Composited Video Canvas (1080x1920 razor-sharp 9:16) */}
+        {/* Fast SD Preview Canvas (540x960) — Full HD 1080x1920 watermark-free MP4 unlocks on paid download */}
         <canvas
           ref={canvasRef}
-          width={1080}
-          height={1920}
+          width={540}
+          height={960}
           onClick={togglePlay}
           onContextMenu={(e) => e.preventDefault()}
           className="absolute inset-0 w-full h-full object-cover z-10 cursor-pointer block"
         />
 
-        {/* Loading indicator while clean HD video caches on first load */}
-        {isBuffering && !videoReady && (
-          <div className="absolute inset-0 z-25 flex flex-col items-center justify-center bg-black/55 backdrop-blur-[2px] text-white px-4 text-center pointer-events-none">
+        {/* Loading / buffering indicator (initial load OR active playback stall) */}
+        {isBuffering && (!videoReady || isPlaying) && !videoError && (
+          <div className="absolute inset-0 z-25 flex flex-col items-center justify-center bg-black/45 backdrop-blur-[1px] text-white px-4 text-center pointer-events-none">
             <Loader2 className="w-7 h-7 animate-spin text-[var(--brand-start)] mb-2" />
-            <p className="text-xs font-semibold">Loading HD Video Engine...</p>
-            <p className="text-[10px] text-white/75 mt-0.5">
-              Preparing crisp 1080p preview
+            <p className="text-xs font-semibold">
+              {videoReady ? "Buffering Preview..." : "Loading Preview..."}
             </p>
+            <p className="text-[10px] text-white/75 mt-0.5">
+              Final download is Full HD 1080p
+            </p>
+          </div>
+        )}
+
+        {/* Network recovery prompt if video stream fails */}
+        {videoError && (
+          <div className="absolute inset-0 z-25 flex flex-col items-center justify-center bg-black/70 text-white px-4 text-center gap-2">
+            <p className="text-xs font-semibold">Preview stream interrupted</p>
+            <button
+              type="button"
+              onClick={() => {
+                retryCountRef.current = 0;
+                setVideoError(false);
+                setIsBuffering(true);
+                videoRef.current?.load();
+              }}
+              className="px-3.5 py-1.5 rounded-full bg-[var(--brand-end)] text-white text-xs font-semibold cursor-pointer hover:opacity-90"
+            >
+              Tap to Reload Preview
+            </button>
           </div>
         )}
 
@@ -625,19 +820,10 @@ export default function CanvasVideoPlayer({
           </button>
         )}
 
-        {/* InviteBazar Preview Watermark Strip (never included in exported Full HD MP4) */}
-        {showWatermark && (
-          <img
-            src={r2ImageUrl("/logo/invitebazar-watermark-strip.png")}
-            alt="InviteBazar watermark"
-            className="block absolute inset-0 z-30 w-full h-full object-cover opacity-45 pointer-events-none select-none"
-          />
-        )}
-
-        {/* Refined HD Preview Badge + Pending Changes Hint */}
+        {/* Standard Preview Badge + Pending Changes Hint */}
         <div className="absolute bottom-14 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
-          <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-200/95">
-            HD 1080p Preview
+          <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/90">
+            SD Preview • Watermarked
           </span>
           {hasPendingChanges && !isPlaying && (
             <span className="px-2.5 py-1 rounded-full bg-[#ff5e62]/90 backdrop-blur-md text-[10px] font-semibold text-white shadow-sm">
@@ -668,10 +854,14 @@ export default function CanvasVideoPlayer({
           >
             <RotateCcw size={16} />
           </button>
-          <div className="text-white text-[11px] font-medium tabular-nums min-w-[34px] drop-shadow-md">
+          <div
+            ref={timeLabelRef}
+            className="text-white text-[11px] font-medium tabular-nums min-w-[34px] drop-shadow-md"
+          >
             {formatSeconds(currentTime)}
           </div>
           <input
+            ref={scrubberRef}
             type="range"
             min={0}
             max={duration || 20}
@@ -706,6 +896,16 @@ export default function CanvasVideoPlayer({
           <Sparkles className="w-4 h-4" />
           <span>Play Video with Your Changes</span>
         </button>
+      )}
+      {/* Subtle SD Preview vs Paid Full-HD clarity line */}
+      {showWatermark && (
+        <p className="text-[11px] text-center text-muted-foreground leading-snug px-2">
+          Fast SD watermarked preview •{" "}
+          <span className="font-semibold text-foreground">
+            Full HD 1080p (No Watermark)
+          </span>{" "}
+          unlocked after checkout
+        </p>
       )}
     </div>
   );

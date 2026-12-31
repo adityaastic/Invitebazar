@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Instagram } from "lucide-react";
+import { Instagram, MessageCircle } from "lucide-react";
 import { r2ImageUrl } from "@/lib/media";
 
 const FOOTER_TEMPLATES = [
@@ -14,7 +14,7 @@ const FOOTER_TEMPLATES = [
 
 export default function Footer() {
   return (
-    <footer className="bg-white border-t border-gray-200 mt-auto">
+    <footer className="bg-[var(--card)] border-t border-[var(--border)] mt-auto">
       <div className="px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
           {/* Column 1: Brand */}
@@ -107,8 +107,9 @@ export default function Footer() {
               href="https://wa.me/918737029643"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 mb-3 px-3 py-2.5 rounded-lg bg-[#25D366] text-white font-semibold shadow-md hover:opacity-90 transition"
+              className="flex items-center justify-center gap-2 mb-4 px-4 py-2.5 rounded-xl bg-[#25D366] text-white text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-95 transition-all"
             >
+              <MessageCircle className="w-4 h-4 shrink-0" />
               Customer Support
             </a>
             <div
@@ -132,7 +133,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="border-t border-gray-300 pt-6">
+        <div className="border-t border-[var(--border)] pt-6">
           <p className="text-center text-sm text-gray-500 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
             <span>© 2026 InviteBazar. All rights reserved.</span>
             <span className="flex items-center gap-2">

@@ -64,6 +64,19 @@ function getTransporter(): Transporter {
   return transporter;
 }
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeHeaderValue(s: string, maxLen = 180): string {
+  return s.replace(/[\r\n]+/g, " ").trim().slice(0, maxLen);
+}
+
 export async function sendOtpEmail(params: {
   to: string;
   otp: string;
@@ -71,7 +84,10 @@ export async function sendOtpEmail(params: {
 }): Promise<void> {
   const cfg = getSmtpConfig();
   const transporter = getTransporter();
-  const greetingName = params.name?.trim() ? ` ${params.name.trim()}` : "";
+  const cleanName = params.name ? sanitizeHeaderValue(params.name, 80) : "";
+  const greetingNameHtml = cleanName ? ` ${escapeHtml(cleanName)}` : "";
+  const greetingNameText = cleanName ? ` ${cleanName}` : "";
+  const safeOtp = escapeHtml(String(params.otp || "").replace(/\D/g, "").slice(0, 6));
 
   const html = `
 <!DOCTYPE html>
@@ -99,14 +115,14 @@ export async function sendOtpEmail(params: {
           <tr>
             <td style="padding:32px 28px 24px 28px;color:#212121;">
               <p style="margin:0 0 12px 0;font-size:15px;line-height:1.5;">
-                Hello${greetingName},
+                Hello${greetingNameHtml},
               </p>
               <p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#555555;">
                 Use the 6-digit verification code below to sign in to your <strong>InviteBazar</strong> account. This code is valid for <strong>10 minutes</strong>.
               </p>
               <div style="background:#fff6f2;border:1.5px dashed #ff7a64;border-radius:14px;padding:20px;text-align:center;margin:0 0 24px 0;">
                 <div style="font-size:34px;font-weight:800;letter-spacing:10px;color:#ff5e62;font-family:'Courier New',Courier,monospace;padding-left:10px;">
-                  ${params.otp}
+                  ${safeOtp}
                 </div>
               </div>
               <p style="margin:0;font-size:12px;line-height:1.6;color:#777777;">
@@ -130,9 +146,9 @@ export async function sendOtpEmail(params: {
   `.trim();
 
   const text = [
-    `Hello${greetingName},`,
+    `Hello${greetingNameText},`,
     "",
-    `Your InviteBazar verification OTP is: ${params.otp}`,
+    `Your InviteBazar verification OTP is: ${safeOtp}`,
     "This code expires in 10 minutes. Do not share it with anyone.",
     "",
     "Need help? WhatsApp Support: https://wa.me/918737029643",
@@ -140,8 +156,8 @@ export async function sendOtpEmail(params: {
 
   await transporter.sendMail({
     from: cfg.from,
-    to: params.to,
-    subject: `${params.otp} is your InviteBazar verification code`,
+    to: sanitizeHeaderValue(params.to, 254),
+    subject: `${safeOtp} is your InviteBazar verification code`,
     text,
     html,
   });
@@ -158,14 +174,9 @@ export async function sendContactInquiryEmail(params: {
   const cfg = getSmtpConfig();
   const transporter = getTransporter();
   const toAddress = process.env.CONTACT_TO_EMAIL?.trim() || cfg.user;
-  const safeSubject = (params.subject || "General Inquiry").trim();
-
-  const escapeHtml = (s: string) =>
-    s
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  const safeSubject = sanitizeHeaderValue(params.subject || "General Inquiry", 120);
+  const safeName = sanitizeHeaderValue(params.name, 100);
+  const safeEmail = sanitizeHeaderValue(params.email, 254);
 
   const html = `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #eee;border-radius:16px;overflow:hidden;">
@@ -197,8 +208,8 @@ export async function sendContactInquiryEmail(params: {
   await transporter.sendMail({
     from: cfg.from,
     to: toAddress,
-    replyTo: params.email,
-    subject: `[InviteBazar Inquiry] ${safeSubject} — ${params.name}`,
+    replyTo: safeEmail,
+    subject: `[InviteBazar Inquiry] ${safeSubject} — ${safeName}`,
     text,
     html,
   });

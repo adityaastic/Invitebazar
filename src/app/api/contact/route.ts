@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidEmail } from "@/lib/auth";
 import { isSmtpConfigured, sendContactInquiryEmail } from "@/lib/mailer";
 import { connectToDatabase } from "@/lib/mongodb";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { InquiryModel } from "@/models";
 
 export const runtime = "nodejs";
@@ -9,6 +10,22 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit({
+      key: `contact:${ip}`,
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Too many inquiries submitted. Please wait a few minutes before trying again.",
+        },
+        { status: 429 }
+      );
+    }
+
     const body = (await req.json().catch(() => null)) as {
       name?: string;
       email?: string;
@@ -17,11 +34,11 @@ export async function POST(req: NextRequest) {
       message?: string;
     } | null;
 
-    const name = String(body?.name || "").trim();
-    const email = String(body?.email || "").trim().toLowerCase();
-    const phone = String(body?.phone || "").trim();
-    const subject = String(body?.subject || "General Inquiry").trim();
-    const message = String(body?.message || "").trim();
+    const name = String(body?.name || "").trim().slice(0, 100);
+    const email = String(body?.email || "").trim().toLowerCase().slice(0, 254);
+    const phone = String(body?.phone || "").trim().slice(0, 30);
+    const subject = String(body?.subject || "General Inquiry").trim().slice(0, 120);
+    const message = String(body?.message || "").trim().slice(0, 3000);
 
     if (!name || !email || !message) {
       return NextResponse.json(

@@ -23,26 +23,25 @@ export default function PopularCategories() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6 xl:gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5 md:gap-6 lg:gap-7">
           {POPULAR_CATEGORIES_GRID.map((cat) => (
             <Link
               key={cat.id}
               href={`/category/${cat.slug}`}
-              className="group relative rounded-xl sm:rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer block"
+              className="group relative rounded-2xl overflow-hidden border border-[var(--border)]/80 bg-[var(--card)] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer block"
             >
               <div className={`relative w-full aspect-square ${cat.bgColor}`}>
                 <img
                   src={cat.image}
                   alt={`${cat.title} video invitation templates`}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
               </div>
-              <div className="absolute bottom-0 left-0 right-0 flex justify-center pb-2 sm:pb-3 md:pb-4 lg:pb-6 xl:pb-8 px-2">
-                <div
-                  className="rounded-full px-2 sm:px-3 md:px-4 lg:px-5 xl:px-6 py-1.5 sm:py-2 md:py-2.5 transition-colors duration-200 bg-[var(--foreground)] group-hover:bg-[var(--brand-end)]"
-                >
+              <div className="absolute bottom-0 left-0 right-0 flex justify-center pb-3 sm:pb-4 md:pb-5 px-2.5">
+                <div className="rounded-full px-3.5 sm:px-4 md:px-5 py-1.5 sm:py-2 transition-all duration-200 bg-black/75 backdrop-blur-md ring-1 ring-white/20 group-hover:bg-gradient-to-r group-hover:from-[var(--brand-start)] group-hover:to-[var(--brand-end)] group-hover:ring-transparent shadow-lg">
                   <span
-                    className="text-white font-semibold text-[10px] sm:text-xs md:text-sm lg:text-base whitespace-nowrap"
+                    className="text-white font-semibold text-xs sm:text-sm md:text-[15px] whitespace-nowrap"
                     style={{ fontFamily: "var(--font-header)" }}
                   >
                     {cat.title}

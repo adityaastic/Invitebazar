@@ -7,12 +7,20 @@ import {
   updateAuthUserProfile,
   verifySessionToken,
 } from "@/lib/auth";
+import { isSameOriginRequest, readJsonWithLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function PATCH(req: Request) {
   try {
+    if (!isSameOriginRequest(req)) {
+      return NextResponse.json(
+        { error: "Forbidden cross-origin request." },
+        { status: 403 }
+      );
+    }
+
     const cookieStore = await cookies();
     const sessionUser = verifySessionToken(
       cookieStore.get(SESSION_COOKIE_NAME)?.value
@@ -21,11 +29,15 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = (await req.json().catch(() => ({}))) as {
+    const parsed = await readJsonWithLimit<{
       firstName?: string;
       lastName?: string;
       phone?: string;
-    };
+    }>(req, 64 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    }
+    const body = parsed.data || {};
 
     const updated = await updateAuthUserProfile(sessionUser.email, {
       firstName: body.firstName,

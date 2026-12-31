@@ -8,12 +8,25 @@ import {
   upsertAuthUser,
   verifyOtpChallenge,
 } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit({
+      key: `otp-verify:${ip}`,
+      limit: 20,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many verification attempts. Please wait a few minutes." },
+        { status: 429 }
+      );
+    }
     const body = (await req.json().catch(() => ({}))) as {
       email?: string;
       otp?: string;
@@ -30,7 +43,19 @@ export async function POST(req: Request) {
       );
     }
 
-    const verification = verifyOtpChallenge({
+    const emailLimit = checkRateLimit({
+      key: `otp-verify-email:${email}`,
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!emailLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many verification attempts for this email. Please wait a few minutes." },
+        { status: 429 }
+      );
+    }
+
+    const verification = await verifyOtpChallenge({
       challengeToken: body.challengeToken || "",
       email,
       otp: body.otp || "",

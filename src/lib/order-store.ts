@@ -252,6 +252,72 @@ export async function updateServerOrder(
   return updated;
 }
 
+/**
+ * Atomically transitions an order to "paid" only if it is not already paid.
+ * Returns `transitionedToPaid: true` for the single caller that performed the transition
+ * (preventing double-counting coupon usage between webhook & verify endpoints).
+ */
+export async function markServerOrderPaid(
+  orderId: string,
+  patch: {
+    paidAt?: string;
+    dodoPaymentId?: string;
+    dodoCustomerId?: string;
+  }
+): Promise<{ order: ServerOrderRecord | null; transitionedToPaid: boolean }> {
+  if (!orderId) return { order: null, transitionedToPaid: false };
+
+  const paidAtIso = patch.paidAt || new Date().toISOString();
+
+  try {
+    const conn = await connectToDatabase();
+    if (conn) {
+      const setFields: Record<string, unknown> = {
+        status: "paid",
+        paidAt: new Date(paidAtIso),
+      };
+      if (patch.dodoPaymentId) setFields.dodoPaymentId = patch.dodoPaymentId;
+      if (patch.dodoCustomerId) setFields.dodoCustomerId = patch.dodoCustomerId;
+
+      const updated = await OrderModel.findOneAndUpdate(
+        { orderId, status: { $ne: "paid" } },
+        { $set: setFields },
+        { new: true }
+      ).lean();
+
+      if (updated) {
+        return { order: docToRecord(updated), transitionedToPaid: true };
+      }
+
+      const existing = await OrderModel.findOne({ orderId }).lean();
+      return {
+        order: existing ? docToRecord(existing) : null,
+        transitionedToPaid: false,
+      };
+    }
+  } catch (err) {
+    console.error("[order-store] MongoDB markServerOrderPaid fallback:", err);
+  }
+
+  const store = ensureDiskStoreLoaded();
+  const existing = store.orders[orderId];
+  if (!existing) return { order: null, transitionedToPaid: false };
+  if (existing.status === "paid") {
+    return { order: existing, transitionedToPaid: false };
+  }
+  const updated: ServerOrderRecord = {
+    ...existing,
+    status: "paid",
+    paidAt: existing.paidAt || paidAtIso,
+    ...(patch.dodoPaymentId ? { dodoPaymentId: patch.dodoPaymentId } : {}),
+    ...(patch.dodoCustomerId ? { dodoCustomerId: patch.dodoCustomerId } : {}),
+    updatedAt: new Date().toISOString(),
+  };
+  store.orders[orderId] = updated;
+  persistDiskStore(store);
+  return { order: updated, transitionedToPaid: true };
+}
+
 export async function listServerOrdersByEmail(
   emailRaw: string
 ): Promise<ServerOrderRecord[]> {

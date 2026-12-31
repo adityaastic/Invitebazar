@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
@@ -81,24 +81,17 @@ export default function VideoEditor({
   const {
     user,
     loggedIn,
-    loginWithEmail,
     drafts,
     saveDraft,
     createOrder,
     showToast,
   } = useAppStore();
 
-  const [currentTime, setCurrentTime] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [activeSceneIdx, setActiveSceneIdx] = useState<number>(0);
+  const activeSceneIdxRef = useRef<number>(0);
+  activeSceneIdxRef.current = activeSceneIdx;
   const [renderScript, setRenderScript] = useState<ParsedRenderScript | null>(null);
   const [seekRequest, setSeekRequest] = useState<{ time: number; seq: number } | null>(null);
-  const [isRenderingMp4, setIsRenderingMp4] = useState(false);
-  const [renderedMp4Info, setRenderedMp4Info] = useState<{
-    filename: string;
-    downloadUrl: string;
-    sizeMb: string;
-  } | null>(null);
 
   // Fields & Customization History (Undo/Redo)
   // `values` updates instantly as the user types (zero video stutter);
@@ -334,6 +327,8 @@ export default function VideoEditor({
   const getElementPreviewWindow = (el: {
     startTime: number;
     endTime: number;
+    xKeyframes?: Array<{ time: number; value: number }>;
+    yKeyframes?: Array<{ time: number; value: number }>;
     animations: Array<{
       time: number | "end";
       duration: number;
@@ -341,6 +336,8 @@ export default function VideoEditor({
     }>;
     ancestorTransforms?: Array<{
       startTime: number;
+      width?: number;
+      height?: number;
       xKeyframes: Array<{ time: number; value: number }>;
       yKeyframes: Array<{ time: number; value: number }>;
       animations?: Array<{
@@ -362,22 +359,44 @@ export default function VideoEditor({
           : Math.min(0.6, dur * 0.2);
 
     let enterDone = el.startTime + enterOffset;
+    let exitStart = exitAnim
+      ? Math.max(el.startTime + 0.2, el.endTime - exitAnim.duration)
+      : el.endTime;
+
+    // Distinguish entrance slide-ins (off-screen -> on-screen) from exit slide-outs (on-screen -> off-screen)
+    const applyKeyframeAxis = (
+      kfs: Array<{ time: number; value: number }> | undefined,
+      baseStart: number,
+      dim: number
+    ) => {
+      if (!kfs || kfs.length < 2) return;
+      for (let i = 0; i < kfs.length - 1; i++) {
+        const v0 = kfs[i].value;
+        const v1 = kfs[i + 1].value;
+        const off0 = v0 < dim * 0.05 || v0 > dim * 0.95;
+        const on1 = v1 >= dim * 0.08 && v1 <= dim * 0.92;
+        const on0 = v0 >= dim * 0.08 && v0 <= dim * 0.92;
+        const off1 = v1 < dim * 0.05 || v1 > dim * 0.95;
+
+        if (i === 0 && off0 && on1) {
+          const settleT = baseStart + kfs[1].time;
+          if (settleT < el.endTime - 0.5 && settleT > enterDone) {
+            enterDone = settleT;
+          }
+        } else if (on0 && off1) {
+          const leaveStart = baseStart + kfs[i].time;
+          if (leaveStart > el.startTime + 0.3 && leaveStart < exitStart) {
+            exitStart = leaveStart;
+          }
+        }
+      }
+    };
 
     // Also wait for any ancestor composition entrance slide-in keyframes or fade-in animations
     if (el.ancestorTransforms && el.ancestorTransforms.length > 0) {
       for (const tr of el.ancestorTransforms) {
-        if (tr.xKeyframes.length >= 2) {
-          const firstMoveDone = tr.startTime + tr.xKeyframes[1].time;
-          if (firstMoveDone < el.endTime - 0.5 && firstMoveDone > enterDone) {
-            enterDone = firstMoveDone;
-          }
-        }
-        if (tr.yKeyframes.length >= 2) {
-          const firstMoveDone = tr.startTime + tr.yKeyframes[1].time;
-          if (firstMoveDone < el.endTime - 0.5 && firstMoveDone > enterDone) {
-            enterDone = firstMoveDone;
-          }
-        }
+        applyKeyframeAxis(tr.xKeyframes, tr.startTime, tr.width || 1080);
+        applyKeyframeAxis(tr.yKeyframes, tr.startTime, tr.height || 1920);
         if (tr.animations && tr.animations.length > 0) {
           const compEnter = tr.animations.find((a) => !a.reversed && a.time !== "end");
           if (compEnter) {
@@ -393,13 +412,11 @@ export default function VideoEditor({
         }
       }
     }
-
-    const exitStart = exitAnim
-      ? Math.max(el.startTime + 0.2, el.endTime - exitAnim.duration)
-      : el.endTime;
+    applyKeyframeAxis(el.xKeyframes, el.startTime, 1080);
+    applyKeyframeAxis(el.yKeyframes, el.startTime, 1920);
 
     const visibleStart = Math.min(
-      el.endTime - 0.15,
+      Math.max(el.startTime + 0.1, exitStart - 0.15),
       Math.max(el.startTime + 0.15, enterDone + 0.15)
     );
     const visibleEnd = Math.max(visibleStart + 0.05, exitStart - 0.15);
@@ -432,15 +449,22 @@ export default function VideoEditor({
     }
   };
 
-  useEffect(() => {
-    if (!isPlaying || scenes.length <= 1) return;
-    for (let i = scenes.length - 1; i >= 0; i--) {
-      if (currentTime >= scenes[i].time) {
-        setActiveSceneIdx(i);
-        break;
+  const handlePlaybackTimeChange = useCallback(
+    (t: number, _d: number, playing: boolean) => {
+      liveTimeRef.current = t;
+      if (!playing || scenes.length <= 1) return;
+      for (let i = scenes.length - 1; i >= 0; i--) {
+        if (t >= scenes[i].time) {
+          if (activeSceneIdxRef.current !== i) {
+            activeSceneIdxRef.current = i;
+            setActiveSceneIdx(i);
+          }
+          break;
+        }
       }
-    }
-  }, [currentTime, isPlaying, scenes]);
+    },
+    [scenes]
+  );
 
   const handleApplyPreview = () => {
     setAppliedValues({ ...values });
@@ -526,53 +550,6 @@ export default function VideoEditor({
       ...prev,
       [fieldId]: { ...(prev[fieldId] || {}), ...patch },
     }));
-  };
-
-  // Internal server-side Full-HD MP4 Render (Python + OpenCV + Pillow + FFmpeg)
-  const requestServerMp4Render = async (quality: "hd" | "fast" = "hd") => {
-    const res = await fetch("/api/render-video", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        templateId: template._id,
-        values,
-        styleOverrides,
-        quality,
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data?.downloadUrl) {
-      throw new Error(data?.error || "Failed to render MP4 video");
-    }
-    return data as { filename: string; downloadUrl: string; sizeMb: string };
-  };
-
-  const handleDirectMp4Render = async () => {
-    setIsRenderingMp4(true);
-    setRenderedMp4Info(null);
-    showToast("Rendering customized Full-HD 1080p MP4 video...", "info");
-    try {
-      const result = await requestServerMp4Render("hd");
-      setRenderedMp4Info(result);
-      showToast(
-        `MP4 ready (${result.sizeMb} MB)! Downloading now...`,
-        "success"
-      );
-      const a = document.createElement("a");
-      a.href = result.downloadUrl;
-      a.download = result.filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (err) {
-      console.error("MP4 render error:", err);
-      showToast(
-        err instanceof Error ? err.message : "Failed to render MP4 video",
-        "error"
-      );
-    } finally {
-      setIsRenderingMp4(false);
-    }
   };
 
   // Save Draft Action
@@ -724,10 +701,6 @@ export default function VideoEditor({
     setIsExporting(true);
     setFormError("");
     try {
-      if (!loggedIn) {
-        loginWithEmail(customer);
-      }
-
       showToast("Connecting to Dodo Payments secure checkout...", "info");
       const res = await fetch("/api/checkout/dodo", {
         method: "POST",
@@ -941,11 +914,7 @@ export default function VideoEditor({
                 seekRequest={seekRequest}
                 hasPendingChanges={hasPendingChanges}
                 onApplyChanges={handleApplyPreview}
-                onTimeChange={(t, _d, playing) => {
-                  liveTimeRef.current = t;
-                  setCurrentTime(t);
-                  setIsPlaying(playing);
-                }}
+                onTimeChange={handlePlaybackTimeChange}
                 showWatermark={true}
               />
             </div>
@@ -960,8 +929,10 @@ export default function VideoEditor({
                     </div>
                   </div>
                   <p className="flex-1 min-w-0 text-xs sm:text-sm text-gray-800 leading-relaxed">
-                    Preview may lag slightly on mobile. Your final video will be
-                    HD with no watermark.
+                    This is a fast SD watermarked preview. Your paid download
+                    will be rendered in crisp{" "}
+                    <span className="font-semibold">Full HD 1080p</span> with{" "}
+                    <span className="font-semibold">no watermark</span>.
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5 px-3.5 py-2.5">
@@ -1222,7 +1193,7 @@ export default function VideoEditor({
                               "linear-gradient(135deg, var(--brand-start), var(--brand-end))",
                           }}
                         >
-                          {isExporting ? "Processing..." : "Download HD Video"}
+                          {isExporting ? "Processing..." : "Download Full HD (No Watermark)"}
                         </button>
                       </div>
                     </div>
@@ -1239,7 +1210,7 @@ export default function VideoEditor({
         imageSrc={cropModalState.imageSrc}
         isOpen={cropModalState.isOpen}
         aspectRatio={cropModalState.aspectRatio}
-        uploadFolder={`uploads/editor/${template._id}`}
+        uploadFolder="uploads/editor"
         onClose={() =>
           setCropModalState((prev) => ({ ...prev, isOpen: false }))
         }
@@ -1532,7 +1503,7 @@ export default function VideoEditor({
                     <div className="flex items-start gap-3">
                       <div className="relative flex-shrink-0 w-14 aspect-[3/4] rounded-lg overflow-hidden bg-muted">
                         <img
-                          src={template.thumbnailUrl}
+                          src={r2ImageUrl(template.thumbnailUrl)}
                           alt={template.title}
                           className="w-full h-full object-cover"
                         />

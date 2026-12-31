@@ -102,7 +102,7 @@ export default function DraftsPage() {
 
                   <div className="p-4 pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
                     <Link
-                      href={`/template/${draft.templateSlug}?draftId=${draft._id}`}
+                      href={`/template/${encodeURIComponent(draft.templateSlug)}?draftId=${encodeURIComponent(draft._id)}`}
                       className="flex-1 py-2.5 px-4 rounded-xl brand-gradient-bg text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm hover:opacity-95 transition-opacity"
                     >
                       <Edit3 className="w-3.5 h-3.5" />

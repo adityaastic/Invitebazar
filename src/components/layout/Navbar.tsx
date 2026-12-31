@@ -153,11 +153,11 @@ export default function Navbar() {
   return (
     <>
       <nav
-        className="w-full bg-[var(--card-bg)] border-b border-gray-200 sticky top-0 z-[1000] shadow-sm backdrop-blur-xl"
+        className="w-full bg-white/90 border-b border-[var(--border)]/80 sticky top-0 z-[1000] shadow-[0_2px_16px_rgba(24,24,27,0.04)] backdrop-blur-xl"
         style={{ touchAction: "manipulation" }}
       >
         <div className="px-2 sm:px-4 md:px-6 lg:px-8 max-w-[1400px] mx-auto">
-          <div className="flex items-center h-20 w-full justify-between">
+          <div className="flex items-center h-[72px] w-full justify-between">
             {/* Logo */}
             <div className="pl-2 sm:pl-0">
               <Link
@@ -198,33 +198,33 @@ export default function Navbar() {
                         onClick={() =>
                           setOpenDropdown((prev) => (prev === cat.name ? null : cat.name))
                         }
-                        className="px-4 py-2 font-medium flex items-center gap-1 touch-manipulation cursor-pointer"
+                        className="px-3.5 py-2 rounded-lg text-[15px] font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/80 hover:text-[var(--brand-end)] transition-colors flex items-center gap-1 touch-manipulation cursor-pointer"
                         style={{
                           touchAction: "manipulation",
                           WebkitTapHighlightColor: "transparent",
                         }}
                       >
                         {cat.name}
-                        <ChevronDown className="w-4 h-4" />
+                        <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                       </button>
                       <div
-                        className={`group-hover-dropdown absolute left-0 top-full mt-1 w-56 bg-[var(--card-bg)] border border-gray-200 rounded-md shadow-lg transition-all p-1 z-[2000] ${
+                        className={`group-hover-dropdown absolute left-0 top-full mt-1.5 w-56 bg-[var(--card-bg)] border border-[var(--border)] rounded-xl shadow-xl ring-1 ring-black/5 transition-all p-1.5 z-[2000] ${
                           isOpen ? "opacity-100 visible" : "opacity-0 invisible"
                         }`}
                       >
                         <Link
                           href={`/category/${cat.slug}`}
                           onClick={() => setOpenDropdown(null)}
-                          className="block px-4 py-2 text-sm hover:bg-gray-100 rounded font-medium touch-manipulation"
+                          className="block px-3.5 py-2 text-sm hover:bg-[var(--muted)] hover:text-[var(--brand-end)] rounded-lg font-semibold transition-colors touch-manipulation"
                         >
-                          All
+                          All {cat.name}
                         </Link>
                         {cat.subcategories.map((sub) => (
                           <Link
                             key={sub}
                             href={`/category/${cat.slug}?subcategory=${encodeURIComponent(sub)}`}
                             onClick={() => setOpenDropdown(null)}
-                            className="block px-4 py-2 text-sm hover:bg-gray-100 rounded touch-manipulation"
+                            className="block px-3.5 py-2 text-sm text-[var(--foreground)]/85 hover:bg-[var(--muted)] hover:text-[var(--brand-end)] rounded-lg transition-colors touch-manipulation"
                           >
                             {sub}
                           </Link>
@@ -246,13 +246,13 @@ export default function Navbar() {
                     onClick={() =>
                       setOpenDropdown((prev) => (prev === "More" ? null : "More"))
                     }
-                    className="px-4 py-2 font-medium flex items-center gap-1 touch-manipulation cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg text-[15px] font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/80 hover:text-[var(--brand-end)] transition-colors flex items-center gap-1 touch-manipulation cursor-pointer"
                   >
                     More
-                    <ChevronDown className="w-4 h-4" />
+                    <ChevronDown className="w-3.5 h-3.5 opacity-70" />
                   </button>
                   <div
-                    className={`group-hover-dropdown absolute left-0 top-full mt-1 w-56 max-h-[75vh] overflow-y-auto bg-[var(--card-bg)] border border-gray-200 rounded-md shadow-lg transition-all p-1 z-[2000] ${
+                    className={`group-hover-dropdown absolute left-0 top-full mt-1.5 w-56 max-h-[75vh] overflow-y-auto bg-[var(--card-bg)] border border-[var(--border)] rounded-xl shadow-xl ring-1 ring-black/5 transition-all p-1.5 z-[2000] ${
                       openDropdown === "More" ? "opacity-100 visible" : "opacity-0 invisible"
                     }`}
                   >
@@ -261,7 +261,7 @@ export default function Navbar() {
                         key={m.slug}
                         href={`/category/${m.slug}`}
                         onClick={() => setOpenDropdown(null)}
-                        className="block px-4 py-2 text-sm hover:bg-gray-100 rounded touch-manipulation"
+                        className="block px-3.5 py-2 text-sm text-[var(--foreground)]/85 hover:bg-[var(--muted)] hover:text-[var(--brand-end)] rounded-lg transition-colors touch-manipulation"
                       >
                         {m.name}
                       </Link>
@@ -272,7 +272,7 @@ export default function Navbar() {
                 {/* Festival Bundles Pill */}
                 <Link
                   href="/festival-bundles"
-                  className="ml-1 inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                  className="ml-1.5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-sm hover:shadow-md hover:opacity-95 transition-all"
                   style={{
                     background:
                       "linear-gradient(135deg, var(--brand-start), var(--brand-end))",
@@ -285,7 +285,7 @@ export default function Navbar() {
                 {/* Contact */}
                 <Link
                   href="/contact"
-                  className="px-4 py-2 font-medium touch-manipulation cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg text-[15px] font-medium hover:bg-[var(--muted)]/80 hover:text-[var(--brand-end)] transition-colors touch-manipulation cursor-pointer"
                   style={{ color: "var(--foreground)" }}
                 >
                   Contact
@@ -337,7 +337,7 @@ export default function Navbar() {
                   {!loggedIn ? (
                     <Link
                       href="/login"
-                      className="px-6 py-2 rounded-full text-white font-medium"
+                      className="px-5 py-2 rounded-full text-sm text-white font-semibold shadow-brand-glow hover:opacity-95 transition-all"
                       style={{
                         background:
                           "linear-gradient(90deg, var(--brand-start), var(--brand-end))",

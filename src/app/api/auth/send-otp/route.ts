@@ -10,12 +10,28 @@ import {
   OTP_TTL_SECONDS,
 } from "@/lib/auth";
 import { isSmtpConfigured, sendOtpEmail } from "@/lib/mailer";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit({
+      key: `otp-send:${ip}`,
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many OTP requests. Please wait ${ipLimit.retryAfterSeconds}s before trying again.`,
+          retryAfterSeconds: ipLimit.retryAfterSeconds,
+        },
+        { status: 429 }
+      );
+    }
     const body = (await req.json().catch(() => ({}))) as {
       email?: string;
       name?: string;
@@ -33,8 +49,7 @@ export async function POST(req: Request) {
     if (!isSmtpConfigured()) {
       return NextResponse.json(
         {
-          error:
-            "Email login is not configured yet. Please set SMTP_USER and SMTP_PASS in server environment variables.",
+          error: "Email login is temporarily unavailable. Please try again later.",
         },
         { status: 503 }
       );
@@ -75,10 +90,9 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[auth/send-otp] SMTP send error:", err);
-    const rawMsg = err instanceof Error ? err.message : "Failed to send OTP email";
-    const friendly = /Invalid login|535|Username and Password not accepted/i.test(rawMsg)
-      ? "SMTP login failed. Please verify SMTP_USER and Gmail App Password (SMTP_PASS)."
-      : "Could not send verification email right now. Please try again in a moment.";
-    return NextResponse.json({ error: friendly }, { status: 500 });
+    return NextResponse.json(
+      { error: "Could not send verification email right now. Please try again in a moment." },
+      { status: 500 }
+    );
   }
 }

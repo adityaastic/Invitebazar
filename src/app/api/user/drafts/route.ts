@@ -2,6 +2,12 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongodb";
+import {
+  isSameOriginRequest,
+  readJsonWithLimit,
+  sanitizeStringMap,
+  sanitizeStyleOverrides,
+} from "@/lib/rate-limit";
 import { DraftModel } from "@/models";
 
 export const runtime = "nodejs";
@@ -61,12 +67,19 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    if (!isSameOriginRequest(req)) {
+      return NextResponse.json(
+        { error: "Forbidden cross-origin request." },
+        { status: 403 }
+      );
+    }
+
     const user = await requireUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = (await req.json().catch(() => null)) as {
+    const parsed = await readJsonWithLimit<{
       _id?: string;
       templateId?: string;
       templateSlug?: string;
@@ -80,11 +93,26 @@ export async function POST(req: Request) {
         { fontFamily?: string; color?: string; fontSizeScale?: number }
       >;
       replaceDraftId?: string;
-    } | null;
+    }>(req, 5 * 1024 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    }
+    const body = parsed.data;
 
-    if (!body?.templateId || !body?.templateSlug || !body?.templateTitle) {
+    const templateId =
+      typeof body?.templateId === "string"
+        ? body.templateId.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 100)
+        : "";
+    const templateSlug =
+      typeof body?.templateSlug === "string"
+        ? body.templateSlug.trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 160)
+        : "";
+    const templateTitle =
+      typeof body?.templateTitle === "string" ? body.templateTitle.trim().slice(0, 200) : "";
+
+    if (!templateId || !templateSlug || !templateTitle) {
       return NextResponse.json(
-        { error: "templateId, templateSlug, and templateTitle are required." },
+        { error: "Valid templateId, templateSlug, and templateTitle are required." },
         { status: 400 }
       );
     }
@@ -94,9 +122,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, persisted: false });
     }
 
-    const draftId = body.replaceDraftId || body._id || `draft_${Date.now()}`;
+    const rawReplaceId =
+      typeof body?.replaceDraftId === "string" ? body.replaceDraftId.trim() : "";
+    const rawId = typeof body?._id === "string" ? body._id.trim() : "";
+    const rawDraftId = rawReplaceId || rawId || `draft_${Date.now()}`;
+    const draftId = rawDraftId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80) || `draft_${Date.now()}`;
 
-    if (!body.replaceDraftId) {
+    if (!rawReplaceId) {
       const count = await DraftModel.countDocuments({ userEmail: user.email });
       const exists = await DraftModel.exists({ draftId, userEmail: user.email });
       if (!exists && count >= 10) {
@@ -107,18 +139,36 @@ export async function POST(req: Request) {
       }
     }
 
+    const rawThumbnail =
+      typeof body?.thumbnailUrl === "string" ? body.thumbnailUrl.trim().slice(0, 500) : "";
+    const safeThumbnail =
+      rawThumbnail.startsWith("/") && !rawThumbnail.startsWith("//")
+        ? rawThumbnail
+        : /^https:\/\/[^\s<>"]+$/i.test(rawThumbnail)
+          ? rawThumbnail
+          : "";
+    const safePrice = Number.isFinite(Number(body?.price))
+      ? Math.max(0, Math.min(1_000_000, Number(body?.price)))
+      : 0;
+    const safeDiscount =
+      body?.discountPrice !== undefined && Number.isFinite(Number(body.discountPrice))
+        ? Math.max(0, Math.min(1_000_000, Number(body.discountPrice)))
+        : undefined;
+    const safeCustomization = sanitizeStringMap(body?.customization);
+    const safeStyleOverrides = sanitizeStyleOverrides(body?.styleOverrides);
+
     const doc = await DraftModel.findOneAndUpdate(
       { draftId, userEmail: user.email },
       {
         $set: {
-          templateId: body.templateId,
-          templateSlug: body.templateSlug,
-          templateTitle: body.templateTitle,
-          thumbnailUrl: body.thumbnailUrl || "",
-          price: Number(body.price) || 0,
-          discountPrice: body.discountPrice,
-          customization: body.customization || {},
-          styleOverrides: body.styleOverrides || {},
+          templateId,
+          templateSlug,
+          templateTitle,
+          thumbnailUrl: safeThumbnail,
+          price: safePrice,
+          discountPrice: safeDiscount,
+          customization: safeCustomization,
+          styleOverrides: safeStyleOverrides,
         },
         $setOnInsert: {
           draftId,
@@ -158,6 +208,13 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
+    if (!isSameOriginRequest(req)) {
+      return NextResponse.json(
+        { error: "Forbidden cross-origin request." },
+        { status: 403 }
+      );
+    }
+
     const user = await requireUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

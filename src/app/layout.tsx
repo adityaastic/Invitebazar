@@ -39,7 +39,7 @@ export default function RootLayout({
         />
         <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
       </head>
-      <body className="antialiased min-h-screen flex flex-col bg-[#f5f5f5] text-[#212121]">
+      <body className="antialiased min-h-screen flex flex-col bg-[var(--background)] text-[var(--foreground)]">
         <AppStoreProvider>
           <PromoBanner />
           <Navbar />

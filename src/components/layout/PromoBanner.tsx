@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
 
 function getSaleName(date: Date): string {
   const ist = new Date(date.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
@@ -48,28 +49,29 @@ export default function PromoBanner() {
 
   return (
     <div
-      className="w-full text-center py-2 text-xs sm:text-sm tracking-wide border-b flex items-center justify-center gap-2 sm:gap-3"
+      className="w-full text-center py-2 px-3 text-xs sm:text-[13px] tracking-wide border-b flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-white"
       style={{
-        background: "linear-gradient(135deg, var(--brand-start), var(--brand-end))",
-        borderColor: "rgba(0, 0, 0, 0.1)",
+        background: "linear-gradient(90deg, var(--brand-start), var(--brand-end))",
+        borderColor: "rgba(0, 0, 0, 0.08)",
         fontFamily: "var(--font-body)",
       }}
     >
-      <span style={{ color: "#ffffff" }}>
-        <span className="font-semibold" style={{ color: "#ffffff" }}>
-          50% off
-        </span>
+      <span className="inline-flex items-center gap-1.5 font-semibold">
+        <Sparkles className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+        <span>50% OFF</span>
         {saleName ? (
           <>
-            <span className="mx-1.5" style={{ color: "rgba(255,255,255,0.85)" }}>•</span>
-            <span className="font-semibold">{saleName}</span>
+            <span className="opacity-75">•</span>
+            <span>{saleName}</span>
           </>
         ) : null}
       </span>
-      <span style={{ color: "rgba(255,255,255,0.85)" }}> • </span>
-      <span style={{ color: "#ffffff" }}>Ends in </span>
-      <span className="font-semibold tabular-nums" style={{ color: "#ffffff" }}>
-        {remaining === null ? "--h --m --s" : formatCountdown(remaining)}
+      <span className="hidden sm:inline opacity-60">|</span>
+      <span className="inline-flex items-center gap-1.5">
+        <span className="opacity-90">Ends in</span>
+        <span className="font-bold tabular-nums bg-black/20 px-2 py-0.5 rounded-full text-[11px] sm:text-xs tracking-wider">
+          {remaining === null ? "--h --m --s" : formatCountdown(remaining)}
+        </span>
       </span>
     </div>
   );

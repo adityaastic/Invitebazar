@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { connectToDatabase } from "@/lib/mongodb";
-import { UserModel } from "@/models";
+import { OtpChallengeStateModel, UserModel } from "@/models";
 
 export const SESSION_COOKIE_NAME = "invitebazar_session";
 export const OTP_TTL_SECONDS = 600; // 10 minutes
@@ -27,16 +27,54 @@ interface StoredAuthUser extends AuthUserProfile {
 
 const USERS_STORE_FILE = path.join(process.cwd(), "storage", "auth-users.json");
 
-// In-memory rate limits & failed attempt counters (safe fallback per instance)
+// In-memory rate limits, failed attempt counters, and single-use nonce registry
 const sendCooldownMap = new Map<string, number>();
-const challengeAttemptMap = new Map<string, number>();
+const challengeAttemptMap = new Map<string, { count: number; exp: number }>();
+const consumedChallengeNonces = new Map<string, number>();
+
+function pruneAuthMaps(): void {
+  const now = Date.now();
+  if (sendCooldownMap.size > 2000) {
+    const cutoff = now - OTP_COOLDOWN_SECONDS * 1000 * 2;
+    for (const [k, ts] of sendCooldownMap.entries()) {
+      if (ts < cutoff) sendCooldownMap.delete(k);
+    }
+  }
+  if (challengeAttemptMap.size > 2000) {
+    for (const [k, v] of challengeAttemptMap.entries()) {
+      if (v.exp < now) challengeAttemptMap.delete(k);
+    }
+  }
+  if (consumedChallengeNonces.size > 2000) {
+    for (const [k, exp] of consumedChallengeNonces.entries()) {
+      if (exp < now) consumedChallengeNonces.delete(k);
+    }
+  }
+}
+
+let cachedDevFallbackSecret: string | null = null;
 
 function getAuthSecret(): string {
-  const secret =
-    process.env.AUTH_SECRET?.trim() ||
-    process.env.SMTP_PASS?.replace(/\s+/g, "").trim() ||
-    process.env.DODO_PAYMENTS_API_KEY?.trim() ||
-    "invitebazar-dev-fallback-secret-change-in-prod";
+  const secret = process.env.AUTH_SECRET?.trim();
+
+  if (!secret || (process.env.NODE_ENV === "production" && secret.length < 16)) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "AUTH_SECRET environment variable must be configured (at least 16 characters) in production."
+      );
+    }
+    if (!cachedDevFallbackSecret) {
+      cachedDevFallbackSecret = crypto.randomBytes(32).toString("hex");
+      console.warn(
+        "[auth] AUTH_SECRET is not set — using an ephemeral development signing secret."
+      );
+    }
+    return crypto
+      .createHash("sha256")
+      .update(`invitebazar-auth:${cachedDevFallbackSecret}`)
+      .digest("hex");
+  }
+
   return crypto.createHash("sha256").update(`invitebazar-auth:${secret}`).digest("hex");
 }
 
@@ -85,6 +123,7 @@ export function checkOtpSendCooldown(emailRaw: string): {
 }
 
 export function markOtpSent(emailRaw: string): void {
+  pruneAuthMaps();
   sendCooldownMap.set(normalizeEmail(emailRaw), Date.now());
 }
 
@@ -113,13 +152,14 @@ export function createOtpChallenge(params: {
   return `${encoded}.${sig}`;
 }
 
-export function verifyOtpChallenge(params: {
+export async function verifyOtpChallenge(params: {
   challengeToken: string;
   email: string;
   otp: string;
-}):
+}): Promise<
   | { ok: true; email: string; name?: string; phone?: string }
-  | { ok: false; error: string } {
+  | { ok: false; error: string }
+> {
   const token = String(params.challengeToken || "").trim();
   const email = normalizeEmail(params.email);
   const otp = String(params.otp || "").replace(/\s+/g, "").trim();
@@ -165,7 +205,37 @@ export function verifyOtpChallenge(params: {
     return { ok: false, error: "Email address does not match the OTP request." };
   }
 
-  const attempts = challengeAttemptMap.get(payload.n) || 0;
+  pruneAuthMaps();
+  if (consumedChallengeNonces.has(payload.n)) {
+    return {
+      ok: false,
+      error: "This verification code has already been used. Please request a new OTP.",
+    };
+  }
+
+  let dbConnected = false;
+  let existingDbState: { attempts: number; consumed: boolean } | null = null;
+  try {
+    const conn = await connectToDatabase();
+    if (conn) {
+      dbConnected = true;
+      existingDbState = await OtpChallengeStateModel.findOne({
+        nonce: payload.n,
+      }).lean();
+      if (existingDbState?.consumed) {
+        consumedChallengeNonces.set(payload.n, payload.exp);
+        return {
+          ok: false,
+          error: "This verification code has already been used. Please request a new OTP.",
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("[auth] MongoDB OTP state lookup fallback:", err);
+  }
+
+  const attemptEntry = challengeAttemptMap.get(payload.n);
+  const attempts = Math.max(attemptEntry?.count || 0, existingDbState?.attempts || 0);
   if (attempts >= MAX_OTP_ATTEMPTS) {
     return {
       ok: false,
@@ -175,8 +245,23 @@ export function verifyOtpChallenge(params: {
 
   const candidateHash = hmacSign(`otp:${email}:${otp}:${payload.exp}:${payload.n}`);
   if (!safeEqual(candidateHash, payload.h)) {
-    challengeAttemptMap.set(payload.n, attempts + 1);
-    const remaining = MAX_OTP_ATTEMPTS - (attempts + 1);
+    const nextAttempts = attempts + 1;
+    challengeAttemptMap.set(payload.n, { count: nextAttempts, exp: payload.exp });
+    if (dbConnected) {
+      await OtpChallengeStateModel.findOneAndUpdate(
+        { nonce: payload.n },
+        {
+          $inc: { attempts: 1 },
+          $setOnInsert: {
+            nonce: payload.n,
+            consumed: false,
+            expiresAt: new Date(payload.exp),
+          },
+        },
+        { upsert: true }
+      ).catch(() => {});
+    }
+    const remaining = MAX_OTP_ATTEMPTS - nextAttempts;
     return {
       ok: false,
       error:
@@ -186,7 +271,38 @@ export function verifyOtpChallenge(params: {
     };
   }
 
+  // Atomically consume the nonce in MongoDB so concurrent/multi-instance replays fail
+  if (dbConnected) {
+    try {
+      const claimed = await OtpChallengeStateModel.findOneAndUpdate(
+        { nonce: payload.n, consumed: { $ne: true } },
+        {
+          $set: { consumed: true, expiresAt: new Date(payload.exp) },
+          $setOnInsert: { nonce: payload.n, attempts: 0 },
+        },
+        { upsert: true, new: true }
+      );
+      if (!claimed) {
+        return {
+          ok: false,
+          error: "This verification code has already been used. Please request a new OTP.",
+        };
+      }
+    } catch (err: unknown) {
+      const mongoErr = err as { code?: number };
+      if (mongoErr?.code === 11000) {
+        return {
+          ok: false,
+          error: "This verification code has already been used. Please request a new OTP.",
+        };
+      }
+      console.warn("[auth] MongoDB OTP consume fallback:", err);
+    }
+  }
+
   challengeAttemptMap.delete(payload.n);
+  // Enforce single-use OTP: prevent replay until challenge expiry
+  consumedChallengeNonces.set(payload.n, payload.exp);
   return {
     ok: true,
     email,
@@ -223,6 +339,16 @@ export function verifySessionToken(token?: string | null): AuthUserProfile | nul
   } catch {
     return null;
   }
+}
+
+export async function getVerifiedSessionUser(
+  token?: string | null
+): Promise<AuthUserProfile | null> {
+  const sessionUser = verifySessionToken(token);
+  if (!sessionUser) return null;
+  // Re-verify role & user record against persistent store so admin revocations take effect immediately
+  const persisted = await findAuthUserByEmail(sessionUser.email).catch(() => null);
+  return persisted || sessionUser;
 }
 
 function readUsersStore(): Record<string, StoredAuthUser> {
@@ -368,9 +494,7 @@ export async function upsertAuthUser(params: {
   const idHash = crypto.createHash("sha256").update(email).digest("hex").slice(0, 12);
   const generatedUid = `usr_${idHash}`;
 
-  const adminEmail = normalizeEmail(
-    process.env.ADMIN_EMAIL || process.env.SMTP_USER || ""
-  );
+  const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL || "");
   const isAdminEmail = Boolean(adminEmail && email === adminEmail);
 
   try {
@@ -469,4 +593,74 @@ export function getSessionCookieOptions() {
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   };
+}
+
+/**
+ * Signed token proving authorization to verify/render a specific order (supports guest checkout).
+ * Valid for 30 days.
+ */
+export function createOrderAccessToken(orderId: string): string {
+  const exp = Date.now() + SESSION_TTL_SECONDS * 1000;
+  const encoded = Buffer.from(JSON.stringify({ oid: orderId, exp }), "utf8").toString(
+    "base64url"
+  );
+  const sig = hmacSign(`order-access:${encoded}`);
+  return `${encoded}.${sig}`;
+}
+
+export function verifyOrderAccessToken(
+  token: string | null | undefined,
+  expectedOrderId: string
+): boolean {
+  if (!token || !expectedOrderId) return false;
+  const parts = token.trim().split(".");
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  const expectedSig = hmacSign(`order-access:${encoded}`);
+  if (!safeEqual(sig, expectedSig)) return false;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf8")
+    ) as { oid?: string; exp?: number };
+    if (!parsed.oid || !parsed.exp || Date.now() > parsed.exp) return false;
+    return safeEqual(parsed.oid, expectedOrderId);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signed token authorizing download of a specific rendered export filename (valid 24 hours).
+ */
+export function createExportDownloadToken(
+  filename: string,
+  ttlMs = 24 * 60 * 60 * 1000
+): string {
+  const exp = Date.now() + ttlMs;
+  const encoded = Buffer.from(JSON.stringify({ f: filename, exp }), "utf8").toString(
+    "base64url"
+  );
+  const sig = hmacSign(`export-dl:${encoded}`);
+  return `${encoded}.${sig}`;
+}
+
+export function verifyExportDownloadToken(
+  token: string | null | undefined,
+  expectedFilename: string
+): boolean {
+  if (!token || !expectedFilename) return false;
+  const parts = token.trim().split(".");
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  const expectedSig = hmacSign(`export-dl:${encoded}`);
+  if (!safeEqual(sig, expectedSig)) return false;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf8")
+    ) as { f?: string; exp?: number };
+    if (!parsed.f || !parsed.exp || Date.now() > parsed.exp) return false;
+    return safeEqual(parsed.f, expectedFilename);
+  } catch {
+    return false;
+  }
 }

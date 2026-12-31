@@ -35,9 +35,25 @@ export function getAppBaseUrl(request?: Request): string {
   if (configured) {
     return configured.replace(/\/+$/, "");
   }
+  const vercelHost = process.env.VERCEL_URL?.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   if (request) {
-    const url = new URL(request.url);
-    return `${url.protocol}//${url.host}`;
+    try {
+      const url = new URL(request.url);
+      const hostname = url.hostname.toLowerCase();
+      const isLocalDev =
+        process.env.NODE_ENV !== "production" &&
+        (hostname === "localhost" || hostname === "127.0.0.1");
+      const isTrustedHost =
+        isLocalDev ||
+        hostname === "invitebazar.in" ||
+        hostname === "www.invitebazar.in" ||
+        Boolean(vercelHost && hostname === vercelHost);
+      if (isTrustedHost && (url.protocol === "https:" || (isLocalDev && url.protocol === "http:"))) {
+        return `${url.protocol}//${url.host}`;
+      }
+    } catch {
+      // fall through to canonical production origin
+    }
   }
   return "https://invitebazar.in";
 }
@@ -71,7 +87,11 @@ export function computeServerCouponDiscount(
   } else if (code === "FLAT100") {
     discountInr = Math.min(subtotalInr, 100);
     valid = true;
-  } else if (code === "FREE100" && getDodoEnvironment() !== "live_mode") {
+  } else if (
+    code === "FREE100" &&
+    process.env.NODE_ENV !== "production" &&
+    getDodoEnvironment() !== "live_mode"
+  ) {
     discountInr = subtotalInr;
     valid = true;
   }
@@ -189,8 +209,9 @@ let cachedProducts: {
   byExactPaise: Map<number, string>;
 } | null = null;
 
-// Deduplicate concurrent creations for the same (env, amountPaise)
+// Deduplicate concurrent creations & product catalog syncs
 const inflightCreates = new Map<string, Promise<string>>();
+let inflightProductSync: Promise<Map<number, string>> | null = null;
 
 function readDiskProductCache(env: DodoEnvironment): Record<string, string> {
   try {
@@ -254,40 +275,50 @@ async function syncProductsFromDodo(
   if (
     cachedProducts &&
     cachedProducts.env === env &&
-    now - cachedProducts.fetchedAt < 120_000
+    now - cachedProducts.fetchedAt < 600_000
   ) {
     return cachedProducts.byExactPaise;
   }
 
-  const byExactPaise = new Map<number, string>();
-
-  // Hydrate known disk mappings first
-  const disk = readDiskProductCache(env);
-  for (const [k, v] of Object.entries(disk)) {
-    const n = Number(k);
-    if (Number.isFinite(n) && n > 0 && typeof v === "string" && v) {
-      byExactPaise.set(n, v);
-    }
+  if (inflightProductSync) {
+    return inflightProductSync;
   }
 
-  // Refresh from live/test Dodo account so existing products are always reused
-  for await (const prod of client.products.list()) {
-    const currency = String(prod.currency || "").toUpperCase();
-    if (currency !== "INR") continue;
-    if (prod.is_recurring) continue;
-    const pDetail = prod.price_detail as
-      | { pay_what_you_want?: boolean }
-      | undefined;
-    if (pDetail?.pay_what_you_want) continue;
+  inflightProductSync = (async () => {
+    const byExactPaise = new Map<number, string>();
 
-    if (typeof prod.price === "number" && prod.price > 0) {
-      byExactPaise.set(prod.price, prod.product_id);
+    // Hydrate known disk mappings first
+    const disk = readDiskProductCache(env);
+    for (const [k, v] of Object.entries(disk)) {
+      const n = Number(k);
+      if (Number.isFinite(n) && n > 0 && typeof v === "string" && v) {
+        byExactPaise.set(n, v);
+      }
     }
-  }
 
-  cachedProducts = { env, fetchedAt: now, byExactPaise };
-  writeDiskProductCache(env, byExactPaise);
-  return byExactPaise;
+    // Refresh from live/test Dodo account so existing products are always reused
+    for await (const prod of client.products.list()) {
+      const currency = String(prod.currency || "").toUpperCase();
+      if (currency !== "INR") continue;
+      if (prod.is_recurring) continue;
+      const pDetail = prod.price_detail as
+        | { pay_what_you_want?: boolean }
+        | undefined;
+      if (pDetail?.pay_what_you_want) continue;
+
+      if (typeof prod.price === "number" && prod.price > 0) {
+        byExactPaise.set(prod.price, prod.product_id);
+      }
+    }
+
+    cachedProducts = { env, fetchedAt: Date.now(), byExactPaise };
+    writeDiskProductCache(env, byExactPaise);
+    return byExactPaise;
+  })().finally(() => {
+    inflightProductSync = null;
+  });
+
+  return inflightProductSync;
 }
 
 /**
