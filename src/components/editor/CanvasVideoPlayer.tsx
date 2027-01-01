@@ -114,6 +114,7 @@ export default function CanvasVideoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const posterImgRef = useRef<HTMLImageElement | null>(null);
   const watermarkImgRef = useRef<HTMLImageElement | null>(null);
+  const watermarkStripImgRef = useRef<HTMLImageElement | null>(null);
   const watermarkLayerRef = useRef<HTMLCanvasElement | null>(null);
   const watermarkLayerReadyRef = useRef(false);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -182,7 +183,7 @@ export default function CanvasVideoPlayer({
     posterImgRef.current = img;
   }, [posterUrl]);
 
-  // Preload InviteBazar envelope icon mark and invalidate cached watermark layer on load
+  // Preload InviteBazar envelope icon mark & subtle red strip watermark
   useEffect(() => {
     const wm = new Image();
     wm.crossOrigin = "anonymous";
@@ -190,11 +191,33 @@ export default function CanvasVideoPlayer({
       watermarkLayerReadyRef.current = false;
       setAssetTick((x) => x + 1);
     };
+    wm.onerror = () => {
+      if (wm.src !== `${window.location.origin}/logo/invitebazar-icon.png`) {
+        wm.src = "/logo/invitebazar-icon.png";
+      }
+    };
     wm.src = r2ImageUrl("/logo/invitebazar-icon.png");
     watermarkImgRef.current = wm;
+
+    const strip = new Image();
+    strip.crossOrigin = "anonymous";
+    strip.onload = () => {
+      watermarkLayerReadyRef.current = false;
+      setAssetTick((x) => x + 1);
+    };
+    strip.onerror = () => {
+      if (
+        strip.src !==
+        `${window.location.origin}/logo/invitebazar-watermark-strip.png`
+      ) {
+        strip.src = "/logo/invitebazar-watermark-strip.png";
+      }
+    };
+    strip.src = r2ImageUrl("/logo/invitebazar-watermark-strip.png");
+    watermarkStripImgRef.current = strip;
   }, []);
 
-  // Build cached offscreen watermark canvas ONCE (stamps in 1 drawImage call instead of 42 fillText + shadowBlur per frame!)
+  // Build cached offscreen watermark canvas ONCE: ONLY the subtle red strip + top-right icon
   const getWatermarkLayer = useCallback((cw: number, ch: number) => {
     if (
       watermarkLayerReadyRef.current &&
@@ -212,39 +235,31 @@ export default function CanvasVideoPlayer({
     if (!wctx) return null;
 
     wctx.clearRect(0, 0, cw, ch);
-    wctx.save();
-    wctx.translate(cw / 2, ch / 2);
-    wctx.rotate(-Math.PI / 6);
-    const wmFontSize = Math.max(18, Math.round(cw * 0.056));
-    wctx.font = `700 ${wmFontSize}px "Plus Jakarta Sans", Inter, sans-serif`;
-    wctx.textAlign = "center";
-    wctx.textBaseline = "middle";
-    const label = "INVITEBAZAR  •  PREVIEW";
-    const stepY = Math.round(ch * 0.19);
-    const stepX = Math.round(cw * 0.92);
-    for (let row = -3; row <= 3; row++) {
-      for (let col = -1; col <= 1; col++) {
-        const x = col * stepX + (row % 2 === 0 ? 0 : stepX * 0.45);
-        const y = row * stepY;
-        wctx.fillStyle = "rgba(0, 0, 0, 0.16)";
-        wctx.fillText(label, x + 1.5, y + 1.5);
-        wctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-        wctx.fillText(label, x, y);
-      }
-    }
-    wctx.restore();
 
+    // 1. Subtle red horizontal strip watermark (same clean red line as before)
+    const strip = watermarkStripImgRef.current;
+    if (strip && strip.complete && strip.naturalWidth > 0) {
+      wctx.save();
+      wctx.globalAlpha = 0.55;
+      const scale = Math.max(cw / strip.naturalWidth, ch / strip.naturalHeight);
+      const dw = strip.naturalWidth * scale;
+      const dh = strip.naturalHeight * scale;
+      wctx.drawImage(strip, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+      wctx.restore();
+    }
+
+    // 2. Top-right envelope icon only
     const wm = watermarkImgRef.current;
     if (wm && wm.complete && wm.naturalWidth > 0) {
       wctx.save();
-      const iconSize = Math.round(cw * 0.11);
-      const ix = cw - iconSize - Math.round(cw * 0.03);
-      const iy = Math.round(cw * 0.03);
-      wctx.globalAlpha = 0.9;
+      const iconSize = Math.round(cw * 0.115);
+      const ix = cw - iconSize - 16;
+      const iy = 16;
+      wctx.globalAlpha = 0.92;
       wctx.shadowColor = "rgba(0, 0, 0, 0.28)";
-      wctx.shadowBlur = 10;
+      wctx.shadowBlur = 8;
       wctx.shadowOffsetX = 0;
-      wctx.shadowOffsetY = 3;
+      wctx.shadowOffsetY = 2;
       wctx.drawImage(wm, ix, iy, iconSize, iconSize);
       wctx.restore();
     }
